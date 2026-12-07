@@ -1,0 +1,68 @@
+{
+  "model_type": "harmochrono",
+  "model_name": "HarmoChrono",
+  "version": "1.0.0",
+  "sample_rate": 48000,
+  "n_fft": 2048,
+  "hop_length": 480,
+  "lookahead_frames": 2,
+  "algorithmic_delay_ms": 52.67,
+  "default_preset": "pro",
+  "default_variant": "int8",
+  "models": {
+    "pro": {
+      "serving_params": 22601104,
+      "state_ram_mb": { "fp32": 24.68, "fp16": 12.34 },
+      "onnx_files": {
+        "int8": "pro/model_int8.onnx",
+        "fp16": "pro/model_fp16.onnx",
+        "fp32": "pro/model.onnx",
+        "int4": "pro/model_int4.onnx"
+      },
+      "arch_config": {
+        "d_model": 384,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 480,
+        "ssm_state": 8,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 960,
+        "mid_ffn_dim": 768,
+        "exit_ffn_dim": 960,
+        "dec_dim": 384,
+        "hf_dct_modes": 12,
+        "attn_windows": [0, 0, 64, 0, 160, 0, 256, 0],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5
+      }
+    },
+    "base": {
+      "serving_params": 12461936,
+      "state_ram_mb": { "fp32": 10.02, "fp16": 5.01 },
+      "onnx_files": {
+        "int8": "base/model_int8.onnx",
+        "fp16": "base/model_fp16.onnx",
+        "fp32": "base/model.onnx",
+        "int4": "base/model_int4.onnx"
+      },
+      "arch_config": {
+        "d_model": 320,
+        "num_layers": 6,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 384,
+        "ssm_state": 4,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 768,
+        "mid_ffn_dim": 640,
+        "exit_ffn_dim": 768,
+        "dec_dim": 320,
+        "hf_dct_modes": 12,
+        "attn_windows": [0, 0, 48, 0, 192, 0],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5
+      }
+    }
+  }
+}

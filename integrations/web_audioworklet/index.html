@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HarmoChrono — 100% Client-Side 48 kHz Real-Time Voice Isolator (WebGPU / WASM)</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.all.min.js"></script>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f1f5f9; --muted:#94a3b8; --accent:#10b981; --accent2:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); padding:28px 18px 64px; }
+    .wrap { max-width:960px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:28px; letter-spacing:-0.02em; }
+    .pill { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(16,185,129,.16); color:#6ee7b7; border:1px solid rgba(16,185,129,.4); margin-left:8px; vertical-align:middle; }
+    .sub { color:var(--muted); font-size:14px; line-height:1.55; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    select, input[type=file], button { background:#1e293b; color:var(--text); border:1px solid #334155; border-radius:9px; padding:9px 13px; font-size:13px; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--accent); color:#042f2e; border-color:var(--accent); }
+    button.active { background:rgba(56,189,248,.22); border-color:var(--accent2); color:#bae6fd; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .status { font-size:13px; color:#cbd5e1; margin-top:10px; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:12px; }
+    .metric { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+    .metric .k { font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .metric .v { font-size:20px; font-weight:700; color:var(--accent); margin-top:2px; }
+    canvas { width:100%; height:130px; background:#050811; border:1px solid var(--border); border-radius:10px; display:block; margin-top:10px; }
+    audio { width:100%; margin-top:12px; }
+    .bar { height:6px; background:#1e293b; border-radius:999px; overflow:hidden; margin-top:10px; }
+    .bar > div { height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width .1s; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HarmoChrono Voice Isolator <span class="pill">100% LOCAL · ZERO SERVER</span></h1>
+  <div class="sub">
+    48 kHz causal real-time speech isolation running natively inside your browser via <b>ONNX Runtime Web (WebGPU / WASM)</b>.
+    Your audio never leaves your device.
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <select id="modelSelect">
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/pro/model_int8.onnx">HarmoChrono Pro (22.6M · INT8 · 26.5 MB)</option>
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/base/model_int8.onnx">HarmoChrono Base (12.5M · INT8 · 15.5 MB)</option>
+      </select>
+      <label style="font-size:12px;color:var(--muted)">or local .onnx: <input type="file" id="localOnnx" accept=".onnx" /></label>
+      <button id="loadBtn" class="primary">1. Load Model</button>
+    </div>
+    <div id="status" class="status">Select a model (or drop a local .onnx) and click Load Model.</div>
+    <div class="metrics">
+      <div class="metric"><div class="k">Backend</div><div class="v" id="mBackend">—</div></div>
+      <div class="metric"><div class="k">Latency / 10ms Hop</div><div class="v" id="mMs">—</div></div>
+      <div class="metric"><div class="k">Real-Time Factor</div><div class="v" id="mRtf">—</div></div>
+      <div class="metric"><div class="k">Algorithmic Delay</div><div class="v">52.67 ms</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">1-Click Official Hard Samples (Easy → Extreme)</div>
+    <div class="row" id="presetsRow" style="margin-bottom:12px">
+      <button class="preset-btn" data-url="presets/01_door_room.wav">1 · Door Noise</button>
+      <button class="preset-btn" data-url="presets/02_mic_breathing.wav">2 · Mic Breathing</button>
+      <button class="preset-btn" data-url="presets/03_baby_crying.wav">3 · Baby Crying</button>
+      <button class="preset-btn" data-url="presets/04_dog_barking.wav">4 · Dog Barking</button>
+      <button class="preset-btn" data-url="presets/05_headset_48k.wav">5 · Headset 48k</button>
+      <button class="preset-btn" data-url="presets/06_speakerphone_48k.wav">6 · Speakerphone 48k</button>
+      <button class="preset-btn" data-url="presets/07_babble_3talker.wav">7 · 3-Talker Babble</button>
+      <button class="preset-btn" data-url="presets/08_extreme_siren_babble.wav">8 · Extreme Siren</button>
+    </div>
+    <div class="row">
+      <input type="file" id="audioInput" accept="audio/*" />
+      <button id="recBtn">🎙️ Record 6s Mic Clip</button>
+      <button id="runBtn" class="primary" disabled>2. Isolate Speech</button>
+      <button id="dlBtn" disabled>⬇ Download Clean WAV</button>
+    </div>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="row" style="margin-top:14px">
+      <button id="tabRaw" class="active" disabled>A · Raw Noisy Input</button>
+      <button id="tabClean" disabled>B · HarmoChrono Isolated</button>
+    </div>
+    <audio id="player" controls></audio>
+    <canvas id="waveCanvas" width="900" height="130"></canvas>
+  </div>
+</div>
+
+<script type="module">
+import { HarmoChronoWeb, SAMPLE_RATE } from './harmochrono_web.js';
+
+let engine = null;
+let rawWav48 = null;
+let cleanWav48 = null;
+let rawUrl = null;
+let cleanUrl = null;
+let activeTab = 'raw';
+
+const $ = (id) => document.getElementById(id);
+
+function encodeWav48(samples) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const w = (off, str) => { for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE');
+  w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SAMPLE_RATE, true); v.setUint32(28, SAMPLE_RATE * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function drawDualWave(raw, clean) {
+  const cv = $('waveCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const draw = (arr, color, alpha) => {
+    if (!arr) return;
+    ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.beginPath();
+    const step = Math.max(1, Math.floor(arr.length / cv.width));
+    const mid = cv.height / 2;
+    for (let x = 0; x < cv.width; x++) {
+      let mx = 0;
+      const base = x * step;
+      for (let k = 0; k < step && base + k < arr.length; k++) mx = Math.max(mx, Math.abs(arr[base + k]));
+      ctx.moveTo(x, mid - mx * mid * 0.92);
+      ctx.lineTo(x, mid + mx * mid * 0.92);
+    }
+    ctx.stroke(); ctx.globalAlpha = 1.0;
+  };
+  draw(raw, '#64748b', 0.45);
+  draw(clean, '#10b981', 0.95);
+}
+
+async function decodeTo48k(arrayBuffer) {
+  const actx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+  const decoded = await actx.decodeAudioData(arrayBuffer.slice(0));
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * SAMPLE_RATE), SAMPLE_RATE);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  await actx.close();
+  return new Float32Array(rendered.getChannelData(0));
+}
+
+function setActiveTab(tab) {
+  const player = $('player');
+  const t = player.currentTime;
+  const wasPlaying = !player.paused;
+  activeTab = tab;
+  $('tabRaw').classList.toggle('active', tab === 'raw');
+  $('tabClean').classList.toggle('active', tab === 'clean');
+  player.src = tab === 'raw' ? rawUrl : cleanUrl;
+  player.currentTime = t;
+  if (wasPlaying) player.play().catch(() => {});
+}
+
+$('loadBtn').onclick = async () => {
+  $('loadBtn').disabled = true;
+  $('status').textContent = 'Loading ONNX model into browser...';
+  try {
+    const f = $('localOnnx').files[0];
+    const src = f ? new Uint8Array(await f.arrayBuffer()) : $('modelSelect').value;
+    const cfgUrl = f ? null : $('modelSelect').value.replace(/\/(pro|base)\/[^/]+\.onnx$/, '/config.json');
+    engine = await HarmoChronoWeb.create(window.ort, src, { configUrl: cfgUrl, preferWebGPU: true });
+    $('mBackend').textContent = engine.activeProvider.toUpperCase();
+    $('status').textContent = `Model loaded (${engine.nLayers}L / ${engine.nAttn}A, provider=${engine.activeProvider.toUpperCase()}). Ready!`;
+    if (rawWav48) $('runBtn').disabled = false;
+  } catch (e) {
+    $('status').textContent = 'Load failed: ' + e.message;
+  }
+  $('loadBtn').disabled = false;
+};
+
+async function loadAudioBuffer(arrayBuffer, label) {
+  rawWav48 = await decodeTo48k(arrayBuffer);
+  rawUrl = URL.createObjectURL(encodeWav48(rawWav48));
+  cleanWav48 = null;
+  $('tabRaw').disabled = false;
+  $('tabClean').disabled = true;
+  $('dlBtn').disabled = true;
+  setActiveTab('raw');
+  drawDualWave(rawWav48, null);
+  $('status').textContent = `Loaded "${label}" (${(rawWav48.length / SAMPLE_RATE).toFixed(1)}s @ 48 kHz). ${engine ? 'Click 2. Isolate Speech!' : 'Now click 1. Load Model.'}`;
+  if (engine) $('runBtn').disabled = false;
+}
+
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.onclick = async () => {
+    $('status').textContent = `Loading preset ${btn.textContent}...`;
+    const res = await fetch(btn.dataset.url);
+    await loadAudioBuffer(await res.arrayBuffer(), btn.textContent);
+  };
+});
+
+$('audioInput').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  await loadAudioBuffer(await file.arrayBuffer(), file.name);
+};
+
+$('recBtn').onclick = async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: false } });
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(chunks);
+    rawWav48 = await decodeTo48k(await blob.arrayBuffer());
+    rawUrl = URL.createObjectURL(encodeWav48(rawWav48));
+    $('tabRaw').disabled = false;
+    setActiveTab('raw');
+    drawDualWave(rawWav48, null);
+    if (engine) $('runBtn').disabled = false;
+    $('recBtn').textContent = '🎙️ Record 6s Mic Clip';
+  };
+  rec.start();
+  $('recBtn').textContent = '⏺ Recording 6s...';
+  setTimeout(() => rec.stop(), 6000);
+};
+
+$('runBtn').onclick = async () => {
+  if (!engine || !rawWav48) return;
+  $('runBtn').disabled = true;
+  $('status').textContent = 'Running 10ms causal streaming inference locally...';
+  const res = await engine.processBuffer(rawWav48, (p, ms) => {
+    $('prog').style.width = `${(p * 100).toFixed(1)}%`;
+    $('mMs').textContent = `${ms.toFixed(1)} ms`;
+    $('mRtf').textContent = `${(ms / 10.0).toFixed(2)}x`;
+  });
+  cleanWav48 = res.audio;
+  cleanUrl = URL.createObjectURL(encodeWav48(cleanWav48));
+  $('tabClean').disabled = false;
+  $('dlBtn').disabled = false;
+  $('runBtn').disabled = false;
+  $('status').textContent = `Done! Mean ${res.msPer10msFrame.toFixed(2)} ms / 10ms frame (RTF ${(res.msPer10msFrame / 10).toFixed(2)}x). Switch A/B while playing!`;
+  drawDualWave(rawWav48, cleanWav48);
+  setActiveTab('clean');
+};
+
+$('tabRaw').onclick = () => setActiveTab('raw');
+$('tabClean').onclick = () => setActiveTab('clean');
+$('dlBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = cleanUrl; a.download = 'harmochrono_clean_48k.wav'; a.click();
+};
+</script>
+</body>
+</html>

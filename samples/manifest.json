@@ -1,0 +1,354 @@
+[
+  {
+    "slug": "01_door_room",
+    "level": "Level 1 \u00b7 Easy",
+    "desc": "Mild Room & Door Noise (DNS-2020 Real)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 2.637,
+        "sig": 3.48,
+        "bak": 2.933,
+        "nisqa": 2.712,
+        "pause_db": -24.3
+      },
+      "deepfilternet3": {
+        "ovr": 3.1,
+        "nisqa": 3.91
+      },
+      "mossformer2_48k": {
+        "ovr": 2.85,
+        "nisqa": 2.99
+      },
+      "inworld_off_64m": {
+        "ovr": 2.969,
+        "sig": 3.505,
+        "bak": 3.572,
+        "nisqa": 3.848,
+        "pause_db": -24.9
+      },
+      "inworld_rt_58m": {
+        "ovr": 2.955,
+        "sig": 3.268,
+        "bak": 3.914,
+        "nisqa": 3.259,
+        "pause_db": -28.2
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 3.271,
+        "sig": 3.528,
+        "bak": 4.125,
+        "nisqa": 3.974,
+        "pause_db": -32.1
+      }
+    }
+  },
+  {
+    "slug": "02_mic_breathing",
+    "level": "Level 2 \u00b7 Medium",
+    "desc": "Heavy Mic & Breathing Noise (DNS-2020 Real)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 2.268,
+        "sig": 3.436,
+        "bak": 2.232,
+        "nisqa": 0.972,
+        "pause_db": -34.8
+      },
+      "deepfilternet3": {
+        "ovr": 3.07,
+        "nisqa": 3.11
+      },
+      "mossformer2_48k": {
+        "ovr": 3.07,
+        "nisqa": 2.67
+      },
+      "inworld_off_64m": {
+        "ovr": 2.408,
+        "sig": 3.397,
+        "bak": 2.561,
+        "nisqa": 2.131,
+        "pause_db": -45.0
+      },
+      "inworld_rt_58m": {
+        "ovr": 2.82,
+        "sig": 3.458,
+        "bak": 3.366,
+        "nisqa": 1.195,
+        "pause_db": -38.1
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 3.107,
+        "sig": 3.399,
+        "bak": 4.112,
+        "nisqa": 2.982,
+        "pause_db": -45.0
+      }
+    }
+  },
+  {
+    "slug": "03_baby_crying",
+    "level": "Level 2 \u00b7 Medium",
+    "desc": "Baby Crying in Background (DNS-2020 Real)",
+    "dur_s": 9.84,
+    "scores": {
+      "raw": {
+        "ovr": 2.255,
+        "sig": 3.255,
+        "bak": 2.418,
+        "nisqa": 2.055,
+        "pause_db": -24.2
+      },
+      "deepfilternet3": {
+        "ovr": 2.93,
+        "nisqa": 4.2
+      },
+      "mossformer2_48k": {
+        "ovr": 3.05,
+        "nisqa": 4.05
+      },
+      "inworld_off_64m": {
+        "ovr": 2.397,
+        "sig": 3.248,
+        "bak": 2.766,
+        "nisqa": 2.257,
+        "pause_db": -45.0
+      },
+      "inworld_rt_58m": {
+        "ovr": 2.701,
+        "sig": 3.27,
+        "bak": 3.423,
+        "nisqa": 2.927,
+        "pause_db": -43.0
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 3.067,
+        "sig": 3.341,
+        "bak": 4.094,
+        "nisqa": 3.111,
+        "pause_db": -45.0
+      }
+    }
+  },
+  {
+    "slug": "04_dog_barking",
+    "level": "Level 2 \u00b7 Medium",
+    "desc": "Loud Dog Barking (DNS-2020 Real)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 2.24,
+        "sig": 3.329,
+        "bak": 2.266,
+        "nisqa": 2.735,
+        "pause_db": -26.6
+      },
+      "deepfilternet3": {
+        "ovr": 2.86,
+        "nisqa": 3.24
+      },
+      "mossformer2_48k": {
+        "ovr": 2.9,
+        "nisqa": 2.76
+      },
+      "inworld_off_64m": {
+        "ovr": 2.643,
+        "sig": 3.153,
+        "bak": 3.437,
+        "nisqa": 2.588,
+        "pause_db": -35.7
+      },
+      "inworld_rt_58m": {
+        "ovr": 2.693,
+        "sig": 3.017,
+        "bak": 3.778,
+        "nisqa": 2.726,
+        "pause_db": -39.7
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 2.915,
+        "sig": 3.194,
+        "bak": 3.958,
+        "nisqa": 3.013,
+        "pause_db": -41.7
+      }
+    }
+  },
+  {
+    "slug": "05_headset_48k",
+    "level": "Level 2 \u00b7 Medium",
+    "desc": "48 kHz Mobile Headset Call (DNS5 Blind)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 2.157,
+        "sig": 3.447,
+        "bak": 1.944,
+        "nisqa": 0.994,
+        "pause_db": -12.7
+      },
+      "deepfilternet3": {
+        "ovr": 3.12,
+        "nisqa": 3.07
+      },
+      "mossformer2_48k": {
+        "ovr": 3.01,
+        "nisqa": 2.87
+      },
+      "inworld_off_64m": {
+        "ovr": 3.033,
+        "sig": 3.323,
+        "bak": 4.031,
+        "nisqa": 2.646,
+        "pause_db": -38.9
+      },
+      "inworld_rt_58m": {
+        "ovr": 3.076,
+        "sig": 3.413,
+        "bak": 3.898,
+        "nisqa": 2.644,
+        "pause_db": -32.9
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 3.168,
+        "sig": 3.413,
+        "bak": 4.148,
+        "nisqa": 3.473,
+        "pause_db": -45.0
+      }
+    }
+  },
+  {
+    "slug": "06_speakerphone_48k",
+    "level": "Level 3 \u00b7 Hard",
+    "desc": "48 kHz Speakerphone + Chatter (DNS5 Blind)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 2.111,
+        "sig": 3.389,
+        "bak": 2.051,
+        "nisqa": 2.604,
+        "pause_db": -15.6
+      },
+      "deepfilternet3": {
+        "ovr": 2.97,
+        "nisqa": 4.1
+      },
+      "mossformer2_48k": {
+        "ovr": 3.15,
+        "nisqa": 3.22
+      },
+      "inworld_off_64m": {
+        "ovr": 2.85,
+        "sig": 3.52,
+        "bak": 3.267,
+        "nisqa": 3.137,
+        "pause_db": -16.2
+      },
+      "inworld_rt_58m": {
+        "ovr": 3.097,
+        "sig": 3.489,
+        "bak": 3.85,
+        "nisqa": 3.336,
+        "pause_db": -15.6
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 3.254,
+        "sig": 3.58,
+        "bak": 4.039,
+        "nisqa": 4.126,
+        "pause_db": -16.1
+      }
+    }
+  },
+  {
+    "slug": "07_babble_3talker",
+    "level": "Level 3 \u00b7 Hard",
+    "desc": "3-Talker Competing Babble +2 dB (LibriSpeech)",
+    "dur_s": 2.11,
+    "scores": {
+      "raw": {
+        "ovr": 1.715,
+        "sig": 3.16,
+        "bak": 1.658,
+        "nisqa": 1.607,
+        "pause_db": -13.2
+      },
+      "deepfilternet3": {
+        "ovr": 1.92,
+        "nisqa": 2.84
+      },
+      "mossformer2_48k": {
+        "ovr": 2.29,
+        "nisqa": 3.17
+      },
+      "inworld_off_64m": {
+        "ovr": 2.547,
+        "sig": 3.381,
+        "bak": 2.954,
+        "nisqa": 2.329,
+        "pause_db": -16.8
+      },
+      "inworld_rt_58m": {
+        "ovr": 1.866,
+        "sig": 2.154,
+        "bak": 3.32,
+        "nisqa": 0.92,
+        "pause_db": -9.0
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 2.727,
+        "sig": 3.414,
+        "bak": 3.297,
+        "nisqa": 3.048,
+        "pause_db": -19.3
+      }
+    }
+  },
+  {
+    "slug": "08_extreme_siren_babble",
+    "level": "Level 4 \u00b7 Extreme",
+    "desc": "Screaming Siren + Multi-Talker (DNS5 Blind)",
+    "dur_s": 10.0,
+    "scores": {
+      "raw": {
+        "ovr": 1.232,
+        "sig": 1.782,
+        "bak": 1.101,
+        "nisqa": 1.705,
+        "pause_db": -10.2
+      },
+      "deepfilternet3": {
+        "ovr": 2.6,
+        "nisqa": 3.47
+      },
+      "mossformer2_48k": {
+        "ovr": 2.93,
+        "nisqa": 2.06
+      },
+      "inworld_off_64m": {
+        "ovr": 2.836,
+        "sig": 3.228,
+        "bak": 3.737,
+        "nisqa": 2.342,
+        "pause_db": -18.5
+      },
+      "inworld_rt_58m": {
+        "ovr": 1.969,
+        "sig": 2.256,
+        "bak": 3.321,
+        "nisqa": 1.779,
+        "pause_db": -20.2
+      },
+      "harmochrono_pro_int8": {
+        "ovr": 2.995,
+        "sig": 3.342,
+        "bak": 3.854,
+        "nisqa": 2.823,
+        "pause_db": -23.3
+      }
+    }
+  }
+]

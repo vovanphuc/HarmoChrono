@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harmochrono"
+version = "1.0.0"
+description = "48 kHz real-time streaming Voice Isolator (<9 ms on CPU, zero PyTorch, pure Opset-17 ONNX)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "HarmoChrono Contributors" },
+]
+keywords = [
+  "voice-isolation",
+  "speech-enhancement",
+  "noise-suppression",
+  "denoiser",
+  "onnx",
+  "real-time",
+  "audio",
+  "48khz",
+  "streaming",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.24.0",
+  "onnxruntime>=1.18.0",
+  "huggingface-hub>=0.24.0",
+  "soundfile>=0.12.1",
+]
+
+[project.optional-dependencies]
+resample = ["scipy>=1.10.0"]
+mic = ["sounddevice>=0.4.6"]
+gpu = ["onnxruntime-gpu>=1.18.0"]
+torch = ["torch>=2.4.0", "onnx>=1.16.0"]
+pipecat = ["pipecat-ai>=0.0.50"]
+livekit = ["livekit-agents>=0.11.0"]
+dev = ["pytest>=8.0.0", "scipy>=1.10.0"]
+
+[project.scripts]
+harmochrono = "harmochrono.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/vovanphuc/HarmoChrono"
+Repository = "https://github.com/vovanphuc/HarmoChrono"
+"Hugging Face" = "https://huggingface.co/VoVanPhuc/HarmoChrono"
+"Live Demo" = "https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU"
+
+[tool.setuptools.packages.find]
+include = ["harmochrono*"]
