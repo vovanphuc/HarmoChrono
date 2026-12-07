@@ -3,7 +3,11 @@
  *
  * Implements the exact 48 kHz causal STFT (N_FFT=2048, HOP=480), float64 RoPE,
  * ring-buffer KV caches, X-SSM states, and OLA synthesis matching the Python
- * runtime bit-for-bit. Works with WebGPU and WASM execution providers.
+ * runtime bit-for-bit.
+ *
+ * Backend routing (avoids WebGPU<->WASM MatMulInteger fallback ping-pong):
+ *   - FP16 / FP32 ONNX -> pure WebGPU EP (100% on-GPU WGSL shaders)
+ *   - INT8 / INT4 ONNX -> pure WASM SIMD EP (no GPU<->CPU split copies)
  */
 
 export const SAMPLE_RATE = 48000;
@@ -98,6 +102,19 @@ function numel(shape) {
   return shape.reduce((a, b) => a * b, 1);
 }
 
+export async function detectWebGPUCapabilities() {
+  if (typeof navigator === "undefined" || !navigator.gpu) {
+    return { webgpu: false, shaderF16: false };
+  }
+  try {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    if (!adapter) return { webgpu: false, shaderF16: false };
+    return { webgpu: true, shaderF16: adapter.features.has("shader-f16") };
+  } catch (_) {
+    return { webgpu: false, shaderF16: false };
+  }
+}
+
 export class HarmoChronoWeb {
   constructor(session, ort, meta = {}) {
     this.sess = session;
@@ -106,7 +123,7 @@ export class HarmoChronoWeb {
     this.invEnv = exactOlaInvEnv(this.win);
     this.wet = 1.0;
 
-    // Introspect shapes directly from ONNX metadata/inputs (works for 12M & 22M!)
+    // Introspect shapes directly from ONNX metadata/inputs (works for Base 12.5M & Pro 22.6M)
     const inMeta = session.inputMetadata || {};
     const names = session.inputNames;
     this.outNames = session.outputNames;
@@ -121,7 +138,6 @@ export class HarmoChronoWeb {
       return fallback;
     };
 
-    // Support automatic introspection + unified config.json fallback
     const arch =
       meta.arch_config ||
       (this.nLayers === 8 ? meta.models?.pro?.arch_config : meta.models?.base?.arch_config) ||
@@ -156,39 +172,15 @@ export class HarmoChronoWeb {
 
     this._fftRe = new Float64Array(N_FFT);
     this._fftIm = new Float64Array(N_FFT);
-    this.reset();
-  }
+    this._zeroX = new Float32Array(N_BINS * 2);
+    this._xInBuf = new Float32Array(N_BINS * 2);
+    this._xApplyBuf = new Float32Array(N_BINS * 2);
+    this._rcBuf = new Float32Array(this.halfHd);
+    this._rsBuf = new Float32Array(this.halfHd);
+    this._rawAligned = new Float32Array(HOP);
+    this._zeroHop = new Float32Array(HOP);
 
-  static async create(ort, onnxUrlOrBytes, { configUrl = null, preferWebGPU = true } = {}) {
-    let meta = {};
-    if (configUrl) {
-      try {
-        const res = await fetch(configUrl);
-        if (res.ok) meta = await res.json();
-      } catch (_) {}
-    }
-    const providers = preferWebGPU && navigator.gpu ? ["webgpu", "wasm"] : ["wasm"];
-    let session;
-    let activeProvider = "wasm";
-    try {
-      session = await ort.InferenceSession.create(onnxUrlOrBytes, {
-        executionProviders: providers,
-        graphOptimizationLevel: "all",
-      });
-      activeProvider = providers[0];
-    } catch (_) {
-      session = await ort.InferenceSession.create(onnxUrlOrBytes, {
-        executionProviders: ["wasm"],
-        graphOptimizationLevel: "all",
-      });
-      activeProvider = "wasm";
-    }
-    const inst = new HarmoChronoWeb(session, ort, meta);
-    inst.activeProvider = activeProvider;
-    return inst;
-  }
-
-  reset() {
+    // Pre-allocate persistent state arrays + reusable Tensor wrappers (zero per-frame allocations)
     this.cHist = new Float32Array(PAD_LEFT);
     this.olaDelta = new Float32Array(N_FFT);
     this.rawFifo = new Float32Array(PAD_LEFT + (1 + this.lookahead) * HOP);
@@ -198,12 +190,120 @@ export class HarmoChronoWeb {
     this.vs = this.vShapes.map((s) => new Float32Array(numel(s)));
     this.vals = this.valShapes.map((s) => new Float32Array(numel(s)));
     this.slots = new Int32Array(this.nAttn);
+
+    this._feeds = {
+      x_in_ri: new ort.Tensor("float32", this._xInBuf, [1, 1, N_BINS, 2]),
+      x_apply_ri: new ort.Tensor("float32", this._xApplyBuf, [1, 1, N_BINS, 2]),
+      rope_cos: new ort.Tensor("float32", this._rcBuf, [1, this.halfHd]),
+      rope_sin: new ort.Tensor("float32", this._rsBuf, [1, this.halfHd]),
+    };
+    for (let i = 0; i < this.nLayers; i++) {
+      this._feeds[`conv_${i}`] = new ort.Tensor("float32", this.convs[i], this.convShape);
+      this._feeds[`ssm_${i}`] = new ort.Tensor("float32", this.ssms[i], this.ssmShape);
+    }
+    for (let j = 0; j < this.nAttn; j++) {
+      this._feeds[`k_cache_${j}`] = new ort.Tensor("float32", this.ks[j], this.kShapes[j]);
+      this._feeds[`v_cache_${j}`] = new ort.Tensor("float32", this.vs[j], this.vShapes[j]);
+      this._feeds[`kv_valid_${j}`] = new ort.Tensor("float32", this.vals[j], this.valShapes[j]);
+    }
+    this.reset();
+  }
+
+  static async create(ort, onnxUrlOrBytes, { configUrl = null, preferWebGPU = true, forceProvider = null, onStatus = null } = {}) {
+    let meta = {};
+    if (configUrl) {
+      try {
+        const res = await fetch(configUrl);
+        if (res.ok) meta = await res.json();
+      } catch (_) {}
+    }
+
+    // Configure WASM SIMD + threads cleanly (single-thread if crossOriginIsolated is false)
+    if (ort.env?.wasm) {
+      ort.env.wasm.simd = true;
+      ort.env.wasm.numThreads =
+        typeof self !== "undefined" && self.crossOriginIsolated
+          ? Math.min(4, (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4)
+          : 1;
+    }
+
+    const caps = await detectWebGPUCapabilities();
+    const isUrl = typeof onnxUrlOrBytes === "string";
+    const lowerUrl = isUrl ? onnxUrlOrBytes.toLowerCase() : "";
+    const isQuantInt = lowerUrl.includes("int8") || lowerUrl.includes("int4");
+    const isFp16 = lowerUrl.includes("fp16");
+
+    // Critical optimization: NEVER run INT8 MatMulInteger on ["webgpu", "wasm"] (causes 100+ GPU<->CPU copies/frame).
+    // Route FP16/FP32 -> pure WebGPU; route INT8 -> pure WASM SIMD.
+    let targetSource = onnxUrlOrBytes;
+    let chosenProvider = "wasm";
+    if (forceProvider) {
+      chosenProvider = forceProvider;
+    } else if (preferWebGPU && caps.webgpu && !isQuantInt) {
+      chosenProvider = "webgpu";
+      if (isFp16 && !caps.shaderF16 && isUrl) {
+        // Fallback to FP32 on WebGPU when GPU lacks shader-f16 extension
+        targetSource = onnxUrlOrBytes.replace(/model_fp16\.onnx$/, "model.onnx");
+      }
+    } else {
+      chosenProvider = "wasm";
+    }
+
+    let session;
+    let activeProvider = chosenProvider;
+    try {
+      if (onStatus) onStatus(`Initializing ${activeProvider.toUpperCase()} session...`);
+      session = await ort.InferenceSession.create(targetSource, {
+        executionProviders: [activeProvider],
+        graphOptimizationLevel: "all",
+      });
+    } catch (err) {
+      if (activeProvider === "webgpu") {
+        // If WebGPU fails (e.g., driver quirk), cleanly fall back to pure WASM
+        if (onStatus) onStatus(`WebGPU unavailable (${err.message}); falling back to WASM...`);
+        session = await ort.InferenceSession.create(targetSource, {
+          executionProviders: ["wasm"],
+          graphOptimizationLevel: "all",
+        });
+        activeProvider = "wasm";
+      } else {
+        throw err;
+      }
+    }
+
+    const inst = new HarmoChronoWeb(session, ort, meta);
+    inst.activeProvider = activeProvider;
+    inst.wasmThreads = ort.env?.wasm?.numThreads || 1;
+    inst.shaderF16 = caps.shaderF16;
+
+    // Warm up 2 frames once so WebGPU WGSL shaders compile before audio timing begins
+    if (onStatus) onStatus(`Compiling ${activeProvider.toUpperCase()} kernels (1-time warmup)...`);
+    const dummy = new Float32Array(HOP);
+    await inst.step10ms(dummy);
+    await inst.step10ms(dummy);
+    inst.reset();
+    return inst;
+  }
+
+  reset() {
+    this.cHist.fill(0);
+    this.olaDelta.fill(0);
+    this.rawFifo.fill(0);
+    for (let i = 0; i < this.nLayers; i++) {
+      this.convs[i].fill(0);
+      this.ssms[i].fill(0);
+    }
+    for (let j = 0; j < this.nAttn; j++) {
+      this.ks[j].fill(0);
+      this.vs[j].fill(0);
+      this.vals[j].fill(0);
+    }
+    this.slots.fill(0);
     this.xFifo = [];
     this.framePos = 0;
   }
 
   async step10ms(frame480) {
-    const ort = this.ort;
     // 1. Causal 2048-point STFT
     for (let i = 0; i < PAD_LEFT; i++) {
       this._fftRe[i] = this.cHist[i] * this.win[i];
@@ -214,17 +314,20 @@ export class HarmoChronoWeb {
       this._fftRe[PAD_LEFT + i] = s * this.win[PAD_LEFT + i];
       this._fftIm[PAD_LEFT + i] = 0.0;
     }
-    // Shift cHist
     this.cHist.copyWithin(0, HOP);
     for (let i = 0; i < HOP; i++) {
       this.cHist[PAD_LEFT - HOP + i] = i < frame480.length ? frame480[i] : 0.0;
     }
     fft2048(this._fftRe, this._fftIm, false);
 
-    const xIn = new Float32Array(N_BINS * 2);
+    const xCopy = new Float32Array(N_BINS * 2);
     for (let b = 0; b < N_BINS; b++) {
-      xIn[2 * b] = this._fftRe[b];
-      xIn[2 * b + 1] = this._fftIm[b];
+      const re = this._fftRe[b];
+      const im = this._fftIm[b];
+      this._xInBuf[2 * b] = re;
+      this._xInBuf[2 * b + 1] = im;
+      xCopy[2 * b] = re;
+      xCopy[2 * b + 1] = im;
     }
 
     // Raw alignment FIFO
@@ -232,49 +335,30 @@ export class HarmoChronoWeb {
     for (let i = 0; i < HOP; i++) {
       this.rawFifo[this.rawFifo.length - HOP + i] = i < frame480.length ? frame480[i] : 0.0;
     }
-    const rawAligned = this.rawFifo.slice(0, HOP);
+    this._rawAligned.set(this.rawFifo.subarray(0, HOP));
 
     // Float64 RoPE angles
-    const rc = new Float32Array(this.halfHd);
-    const rs = new Float32Array(this.halfHd);
     const twoPi = 2.0 * Math.PI;
     for (let i = 0; i < this.halfHd; i++) {
       const ang = (this.framePos * this.invFreq[i]) % twoPi;
-      rc[i] = Math.cos(ang);
-      rs[i] = Math.sin(ang);
+      this._rcBuf[i] = Math.cos(ang);
+      this._rsBuf[i] = Math.sin(ang);
     }
     this.framePos += 1;
 
-    this.xFifo.push(xIn);
-    let xApply;
+    this.xFifo.push(xCopy);
     let emit = false;
     if (this.xFifo.length <= this.lookahead) {
-      xApply = new Float32Array(N_BINS * 2);
+      this._xApplyBuf.set(this._zeroX);
     } else {
-      xApply = this.xFifo.shift();
+      this._xApplyBuf.set(this.xFifo.shift());
       emit = true;
     }
 
-    const feeds = {
-      x_in_ri: new ort.Tensor("float32", xIn, [1, 1, N_BINS, 2]),
-      x_apply_ri: new ort.Tensor("float32", xApply, [1, 1, N_BINS, 2]),
-      rope_cos: new ort.Tensor("float32", rc, [1, this.halfHd]),
-      rope_sin: new ort.Tensor("float32", rs, [1, this.halfHd]),
-    };
-    for (let i = 0; i < this.nLayers; i++) {
-      feeds[`conv_${i}`] = new ort.Tensor("float32", this.convs[i], this.convShape);
-      feeds[`ssm_${i}`] = new ort.Tensor("float32", this.ssms[i], this.ssmShape);
-    }
-    for (let j = 0; j < this.nAttn; j++) {
-      feeds[`k_cache_${j}`] = new ort.Tensor("float32", this.ks[j], this.kShapes[j]);
-      feeds[`v_cache_${j}`] = new ort.Tensor("float32", this.vs[j], this.vShapes[j]);
-      feeds[`kv_valid_${j}`] = new ort.Tensor("float32", this.vals[j], this.valShapes[j]);
-    }
-
-    const res = await this.sess.run(feeds);
+    const res = await this.sess.run(this._feeds);
     const deltaData = res[this.outNames[0]].data;
 
-    // Update conv ring & SSM states
+    // Update conv ring & SSM states in-place
     const [K, C, cpad] = this.convShape;
     for (let i = 0; i < this.nLayers; i++) {
       const uCur = res[this.outNames[1 + i]].data;
@@ -287,7 +371,7 @@ export class HarmoChronoWeb {
       this.ssms[i].set(res[this.outNames[1 + this.nLayers + i]].data);
     }
 
-    // Update KV ring buffers O(1)
+    // Update KV ring buffers O(1) in-place
     const kvBase = 1 + 2 * this.nLayers;
     for (let j = 0; j < this.nAttn; j++) {
       const kCur = res[this.outNames[kvBase + 2 * j]].data;
@@ -308,29 +392,37 @@ export class HarmoChronoWeb {
       this.slots[j] = (sj + 1) % Wp;
     }
 
-    if (!emit) return new Float32Array(HOP);
-
-    // Causal iSTFT & exact OLA synthesis
-    this._fftRe[0] = deltaData[0];
-    this._fftIm[0] = 0.0;
-    this._fftRe[N_FFT / 2] = deltaData[(N_BINS - 1) * 2];
-    this._fftIm[N_FFT / 2] = 0.0;
-    for (let b = 1; b < N_FFT / 2; b++) {
-      const dr = deltaData[2 * b];
-      const di = deltaData[2 * b + 1];
-      this._fftRe[b] = dr;
-      this._fftIm[b] = di;
-      this._fftRe[N_FFT - b] = dr;
-      this._fftIm[N_FFT - b] = -di;
+    if (emit) {
+      // Causal iSTFT & exact OLA synthesis (read deltaData before disposing!)
+      this._fftRe[0] = deltaData[0];
+      this._fftIm[0] = 0.0;
+      this._fftRe[N_FFT / 2] = deltaData[(N_BINS - 1) * 2];
+      this._fftIm[N_FFT / 2] = 0.0;
+      for (let b = 1; b < N_FFT / 2; b++) {
+        const dr = deltaData[2 * b];
+        const di = deltaData[2 * b + 1];
+        this._fftRe[b] = dr;
+        this._fftIm[b] = di;
+        this._fftRe[N_FFT - b] = dr;
+        this._fftIm[N_FFT - b] = -di;
+      }
     }
-    fft2048(this._fftRe, this._fftIm, true);
 
+    // Dispose every output tensor immediately to keep WebGPU/WASM memory flat
+    for (let i = 0; i < this.outNames.length; i++) {
+      const t = res[this.outNames[i]];
+      if (t && typeof t.dispose === "function") t.dispose();
+    }
+
+    if (!emit) return this._zeroHop;
+
+    fft2048(this._fftRe, this._fftIm, true);
     for (let i = 0; i < N_FFT; i++) {
       this.olaDelta[i] += this._fftRe[i] * this.win[i];
     }
     const out = new Float32Array(HOP);
     for (let i = 0; i < HOP; i++) {
-      const v = rawAligned[i] + this.wet * this.olaDelta[i] * this.invEnv[i];
+      const v = this._rawAligned[i] + this.wet * this.olaDelta[i] * this.invEnv[i];
       out[i] = v > 1.0 ? 1.0 : v < -1.0 ? -1.0 : v;
     }
     this.olaDelta.copyWithin(0, HOP);
@@ -353,8 +445,9 @@ export class HarmoChronoWeb {
       const chunk = xp.subarray(f * HOP, (f + 1) * HOP);
       const y = await this.step10ms(chunk);
       yAll.set(y, f * HOP);
-      if (onProgress && (f % 10 === 0 || f === nFrames - 1)) {
+      if (onProgress && (f % 20 === 0 || f === nFrames - 1)) {
         onProgress((f + 1) / nFrames, (performance.now() - t0) / (f + 1));
+        await new Promise((r) => setTimeout(r, 0));
       }
     }
     const delay = PAD_LEFT + this.lookahead * HOP;
