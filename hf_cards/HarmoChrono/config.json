@@ -17,7 +17,8 @@
         "int8": "pro/model_int8.onnx",
         "fp16": "pro/model_fp16.onnx",
         "fp32": "pro/model.onnx",
-        "int4": "pro/model_int4.onnx"
+        "int4": "pro/model_int4.onnx",
+        "webgpu_block64_fp16": "pro/model_block64_fp16.onnx"
       },
       "arch_config": {
         "d_model": 384,
@@ -44,7 +45,8 @@
         "int8": "base/model_int8.onnx",
         "fp16": "base/model_fp16.onnx",
         "fp32": "base/model.onnx",
-        "int4": "base/model_int4.onnx"
+        "int4": "base/model_int4.onnx",
+        "webgpu_block64_fp16": "base/model_block64_fp16.onnx"
       },
       "arch_config": {
         "d_model": 320,

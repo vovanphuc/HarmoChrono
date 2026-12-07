@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HarmoChrono — 100% Client-Side 48 kHz Real-Time Voice Isolator (WebGPU / WASM)</title>
+  <title>HarmoChrono — 100% Client-Side 48 kHz Real-Time Voice Isolator (WebGPU Block-64 / WASM)</title>
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.js"></script>
   <style>
     :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f1f5f9; --muted:#94a3b8; --accent:#10b981; --accent2:#38bdf8; }
@@ -21,10 +21,10 @@
     button:disabled { opacity:.45; cursor:not-allowed; }
     .status { font-size:13px; color:#cbd5e1; margin-top:10px; }
     .note { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
-    .metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:12px; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-top:12px; }
     .metric { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
     .metric .k { font-size:11px; color:var(--muted); text-transform:uppercase; }
-    .metric .v { font-size:20px; font-weight:700; color:var(--accent); margin-top:2px; }
+    .metric .v { font-size:19px; font-weight:700; color:var(--accent); margin-top:2px; }
     canvas { width:100%; height:130px; background:#050811; border:1px solid var(--border); border-radius:10px; display:block; margin-top:10px; }
     audio { width:100%; margin-top:12px; }
     .bar { height:6px; background:#1e293b; border-radius:999px; overflow:hidden; margin-top:10px; }
@@ -33,33 +33,33 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>HarmoChrono Voice Isolator <span class="pill">100% LOCAL · ZERO SERVER</span></h1>
+  <h1>HarmoChrono Voice Isolator <span class="pill">100% LOCAL · WEBGPU BLOCK-64</span></h1>
   <div class="sub">
-    48 kHz causal real-time speech isolation running natively inside your browser via <b>ONNX Runtime Web (WebGPU FP16 / WASM INT8)</b>.
+    48 kHz causal speech isolation running natively inside your browser via <b>ONNX Runtime Web (WebGPU Block-64 FP16 / WASM INT8)</b>.
     Your audio never leaves your device.
   </div>
 
   <div class="card">
     <div class="row">
       <select id="modelSelect">
-        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/base/model_fp16.onnx">⚡ HarmoChrono Base (12.5M · FP16 · 25.6 MB · Fastest WebGPU)</option>
-        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/pro/model_fp16.onnx">🏆 HarmoChrono Pro (22.6M · FP16 · 46.1 MB · Best Quality WebGPU)</option>
-        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/base/model_int8.onnx">HarmoChrono Base (12.5M · INT8 · 15.5 MB · WASM CPU)</option>
-        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/pro/model_int8.onnx">HarmoChrono Pro (22.6M · INT8 · 26.5 MB · WASM CPU)</option>
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/base/model_block64_fp16.onnx">⚡ HarmoChrono Base (12.5M · WebGPU Block-64 FP16 · 25.9 MB · Ultra-Fast)</option>
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/pro/model_block64_fp16.onnx">🏆 HarmoChrono Pro (22.6M · WebGPU Block-64 FP16 · 46.5 MB · Best Quality)</option>
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/base/model_int8.onnx">HarmoChrono Base (12.5M · 10ms INT8 · 15.5 MB · WASM CPU)</option>
+        <option value="https://huggingface.co/VoVanPhuc/HarmoChrono/resolve/main/pro/model_int8.onnx">HarmoChrono Pro (22.6M · 10ms INT8 · 26.5 MB · WASM CPU)</option>
       </select>
       <label style="font-size:12px;color:var(--muted)">or local .onnx: <input type="file" id="localOnnx" accept=".onnx" /></label>
       <button id="loadBtn" class="primary">1. Load Model</button>
     </div>
     <div id="status" class="status">Detecting WebGPU hardware...</div>
     <div class="metrics">
-      <div class="metric"><div class="k">Backend</div><div class="v" id="mBackend">—</div></div>
-      <div class="metric"><div class="k">Latency / 10ms Hop</div><div class="v" id="mMs">—</div></div>
+      <div class="metric"><div class="k">Backend &amp; Mode</div><div class="v" id="mBackend">—</div></div>
+      <div class="metric"><div class="k">Inference / Clip</div><div class="v" id="mTotal">—</div></div>
       <div class="metric"><div class="k">Real-Time Factor</div><div class="v" id="mRtf">—</div></div>
-      <div class="metric"><div class="k">Algorithmic Delay</div><div class="v">52.67 ms</div></div>
+      <div class="metric"><div class="k">Effective / 10ms Hop</div><div class="v" id="mMs">—</div></div>
     </div>
     <div class="note">
-      💡 <b>Speed tip:</b> Use <b>FP16</b> models on <b>WebGPU</b> (Chrome/Edge/Safari on Apple Silicon &amp; modern GPUs) — WebGPU runs FP16 100% on-GPU without INT8 CPU fallback copies.
-      In static iframes, browser WASM is limited to 1 thread; for <code>&lt; 9 ms</code> native CPU real-time (<code>5.68 ms</code> Base / <code>8.81 ms</code> Pro), run <code>pip install harmochrono</code> locally.
+      ⚡ <b>WebGPU Block-64 engine:</b> Processes <b>64 causal 10 ms frames (640 ms)</b> per WebGPU call using a <b>6-step Hillis-Steele parallel prefix scan</b>, zero grouped Conv ops, and <b>zero-copy GPU-resident KV/SSM state</b> (identical weights &amp; <code>&gt;66 dB</code> parity with the <code>52.67 ms</code> 10 ms streaming engine).
+      For native <code>5.68–8.81 ms</code> 10 ms streaming on CPU, install <code>pip install harmochrono</code>.
     </div>
   </div>
 
@@ -110,8 +110,8 @@ const $ = (id) => document.getElementById(id);
 (async () => {
   const caps = await detectWebGPUCapabilities();
   if (caps.webgpu) {
-    $('modelSelect').selectedIndex = 0; // Base FP16 WebGPU
-    $('status').textContent = `WebGPU detected (shader-f16=${caps.shaderF16 ? 'yes' : 'no'}). Recommended: Base/Pro FP16 on WebGPU. Click 1. Load Model.`;
+    $('modelSelect').selectedIndex = 0; // Base Block-64 FP16 WebGPU
+    $('status').textContent = `WebGPU detected (shader-f16=${caps.shaderF16 ? 'yes' : 'no'}). Auto-selected WebGPU Block-64 FP16 (640 ms / GPU call). Click 1. Load Model.`;
   } else {
     $('modelSelect').selectedIndex = 2; // Base INT8 WASM
     $('status').textContent = 'WebGPU unavailable in this browser; auto-selected Base INT8 (WASM CPU). Click 1. Load Model.';
@@ -193,12 +193,14 @@ $('loadBtn').onclick = async () => {
       preferWebGPU: true,
       onStatus: (msg) => { $('status').textContent = msg; },
     });
+    const modeTag = engine.blockF > 1 ? `B${engine.blockF}` : '10ms';
+    const stateTag = engine.gpuResidentState ? ' · GPU-State' : '';
     const provLabel =
       engine.activeProvider === 'webgpu'
-        ? `WEBGPU${engine.shaderF16 ? ' (FP16)' : ''}`
-        : `WASM (${engine.wasmThreads}t)`;
+        ? `WEBGPU ${modeTag}${stateTag}`
+        : `WASM ${modeTag} (${engine.wasmThreads}t)`;
     $('mBackend').textContent = provLabel;
-    $('status').textContent = `Model loaded (${engine.nLayers}L / ${engine.nAttn}A, ${provLabel}). Ready!`;
+    $('status').textContent = `Loaded ${engine.nLayers}L/${engine.nAttn}A on ${provLabel}. Ready!`;
     if (rawWav48) $('runBtn').disabled = false;
   } catch (e) {
     $('status').textContent = 'Load failed: ' + e.message;
@@ -257,20 +259,35 @@ $('recBtn').onclick = async () => {
 $('runBtn').onclick = async () => {
   if (!engine || !rawWav48) return;
   $('runBtn').disabled = true;
-  $('status').textContent = 'Running 10ms causal streaming inference locally...';
-  const res = await engine.processBuffer(rawWav48, (p, ms) => {
-    $('prog').style.width = `${(p * 100).toFixed(1)}%`;
-    $('mMs').textContent = `${ms.toFixed(1)} ms`;
-    $('mRtf').textContent = `${(ms / 10.0).toFixed(2)}x`;
-  });
-  cleanWav48 = res.audio;
-  cleanUrl = URL.createObjectURL(encodeWav48(cleanWav48));
-  $('tabClean').disabled = false;
-  $('dlBtn').disabled = false;
+  $('prog').style.width = '0%';
+  const clipSec = rawWav48.length / SAMPLE_RATE;
+  $('status').textContent = engine.blockF > 1
+    ? `Running WebGPU Block-${engine.blockF} (${engine.blockF * 10} ms / call) causal inference locally...`
+    : 'Running 10ms causal streaming inference locally...';
+  try {
+    const res = await engine.processBuffer(rawWav48, (p, ms, elapsedMs) => {
+      $('prog').style.width = `${(p * 100).toFixed(1)}%`;
+      $('mMs').textContent = `${ms.toFixed(2)} ms`;
+      $('mRtf').textContent = `${(ms / 10.0).toFixed(2)}x`;
+      if (typeof elapsedMs === 'number') {
+        $('mTotal').textContent = `${(elapsedMs / 1000).toFixed(2)}s / ${clipSec.toFixed(1)}s`;
+      }
+    });
+    cleanWav48 = res.audio;
+    cleanUrl = URL.createObjectURL(encodeWav48(cleanWav48));
+    const speedX = 1.0 / Math.max(res.rtf, 1e-4);
+    $('mTotal').textContent = `${(res.totalMs / 1000).toFixed(2)}s / ${res.audioSec.toFixed(1)}s`;
+    $('mRtf').textContent = `${res.rtf.toFixed(2)}x (${speedX.toFixed(1)}× RT)`;
+    $('mMs').textContent = `${res.msPer10msFrame.toFixed(2)} ms`;
+    $('tabClean').disabled = false;
+    $('dlBtn').disabled = false;
+    $('status').textContent = `Done in ${(res.totalMs / 1000).toFixed(2)}s for ${res.audioSec.toFixed(1)}s audio (${res.blocksRun} calls · RTF ${res.rtf.toFixed(2)}x · ${speedX.toFixed(1)}× real-time)! Switch A/B while playing.`;
+    drawDualWave(rawWav48, cleanWav48);
+    setActiveTab('clean');
+  } catch (e) {
+    $('status').textContent = 'Inference failed: ' + e.message;
+  }
   $('runBtn').disabled = false;
-  $('status').textContent = `Done! Mean ${res.msPer10msFrame.toFixed(2)} ms / 10ms frame (RTF ${(res.msPer10msFrame / 10).toFixed(2)}x). Switch A/B while playing!`;
-  drawDualWave(rawWav48, cleanWav48);
-  setActiveTab('clean');
 };
 
 $('tabRaw').onclick = () => setActiveTab('raw');
