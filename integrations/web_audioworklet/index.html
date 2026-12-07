@@ -58,8 +58,8 @@
       <div class="metric"><div class="k">Effective / 10ms Hop</div><div class="v" id="mMs">—</div></div>
     </div>
     <div class="note">
-      ⚡ <b>WebGPU Block-64 engine:</b> Processes <b>64 causal 10 ms frames (640 ms)</b> per WebGPU call using a <b>6-step Hillis-Steele parallel prefix scan</b>, zero grouped Conv ops, and <b>zero-copy GPU-resident KV/SSM state</b> (identical weights &amp; <code>&gt;66 dB</code> parity with the <code>52.67 ms</code> 10 ms streaming engine).
-      For native <code>5.68–8.81 ms</code> 10 ms streaming on CPU, install <code>pip install harmochrono</code>.
+      ⚡ <b>WebGPU Block-64 engine:</b> Processes <b>64 causal 10 ms frames (640 ms)</b> per WebGPU call using a <b>6-step Hillis-Steele parallel prefix scan</b>, zero grouped Conv ops, and <b>zero-copy GPU-resident KV/SSM state</b> (identical weights &amp; <code>&gt;66 dB</code> parity with the <code>52.67 ms</code> 10 ms streaming engine).<br />
+      🐧 <b>Ubuntu / Linux + NVIDIA GPU tip:</b> Chrome on Linux disables WebGPU by default — enable <code>chrome://flags/#enable-unsafe-webgpu</code> &amp; <code>#enable-vulkan</code> (or launch with <code>--enable-unsafe-webgpu --enable-features=Vulkan</code>). For native CUDA/TensorRT (<code>IOBinding</code> + CUDA Graphs), run <code>pip install "harmochrono[gpu]"</code>.
     </div>
   </div>
 
@@ -109,12 +109,15 @@ const $ = (id) => document.getElementById(id);
 
 (async () => {
   const caps = await detectWebGPUCapabilities();
+  const isLinuxDesktop = /Linux/i.test(navigator.userAgent || '') && !/Android/i.test(navigator.userAgent || '');
   if (caps.webgpu) {
     $('modelSelect').selectedIndex = 0; // Base Block-64 FP16 WebGPU
     $('status').textContent = `WebGPU detected (shader-f16=${caps.shaderF16 ? 'yes' : 'no'}). Auto-selected WebGPU Block-64 FP16 (640 ms / GPU call). Click 1. Load Model.`;
   } else {
     $('modelSelect').selectedIndex = 2; // Base INT8 WASM
-    $('status').textContent = 'WebGPU unavailable in this browser; auto-selected Base INT8 (WASM CPU). Click 1. Load Model.';
+    $('status').textContent = isLinuxDesktop
+      ? 'WebGPU is disabled in this Linux browser; auto-selected Base INT8 (WASM CPU). On Ubuntu with NVIDIA/AMD GPU, enable chrome://flags/#enable-unsafe-webgpu + #enable-vulkan and reload for 10–30× faster WebGPU Block-64 FP16!'
+      : 'WebGPU unavailable in this browser; auto-selected Base INT8 (WASM CPU). Click 1. Load Model.';
   }
 })();
 

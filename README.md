@@ -56,34 +56,44 @@ Measured on the exact same machine (`4` CPU threads; total inference time across
 ### 1. Install
 ```bash
 pip install harmochrono
-# Optional: pip install "harmochrono[resample]" for scipy polyphase resampling
+# Optional: NVIDIA CUDA / TensorRT acceleration (Ubuntu / Windows)
+pip install "harmochrono[gpu]"
+# Optional: scipy polyphase resampling
+pip install "harmochrono[resample]"
 ```
 
 ### 2. CLI One-Liner
 ```bash
-# Isolate speech from any WAV/FLAC (auto-downloads model_int8.onnx from Hugging Face)
+# Auto-detects CPU (INT8) or NVIDIA CUDA (Block-64 FP16 + GPU IOBinding + CUDA Graphs)
 harmochrono clean noisy.wav clean.wav
 
-# Choose ultra-light Base model (15.5 MB)
-harmochrono clean noisy.wav clean.wav --model base --variant int8
+# Force NVIDIA CUDA or TensorRT FP16 on Ubuntu/Windows GPUs
+harmochrono clean noisy.wav clean.wav --device cuda --variant block64_fp16
+harmochrono clean noisy.wav clean.wav --device tensorrt --variant block64_fp16
+
+# Choose ultra-light Base model on CPU (15.5 MB, 5.68 ms / 10 ms hop)
+harmochrono clean noisy.wav clean.wav --model base --variant int8 --device cpu
 
 # Run 100% offline with a local .onnx file
 harmochrono clean noisy.wav clean.wav --onnx path/to/model_int8.onnx
 
-# Benchmark real-time 10 ms frame latency on your CPU
-harmochrono bench --model pro --variant int8 --threads 4
+# Benchmark real-time 10 ms streaming or Block-64 throughput
+harmochrono bench --model pro --variant int8 --device cpu --threads 4
+harmochrono bench --model pro --variant block64_fp16 --device cuda
 ```
 
-### 3. Python File & Real-Time 10 ms Streaming API
+### 3. Python File, Real-Time 10 ms Streaming & NVIDIA GPU API
 ```python
 import numpy as np
 from harmochrono import VoiceIsolator, HOP_SAMPLES
 
-# Loads config.json + pure Opset-17 model_int8.onnx (no PyTorch!)
-iso = VoiceIsolator.from_pretrained("pro", variant="int8", threads=4)
-
-# Offline file mode (auto-resamples & compensates 52.67 ms delay)
+# CPU real-time 10 ms streaming (no PyTorch!)
+iso = VoiceIsolator.from_pretrained("pro", variant="int8", device="cpu", threads=4)
 clean_wav, sr = iso.process_file("noisy.wav", "clean.wav")
+
+# NVIDIA GPU (Ubuntu / Windows): zero-copy on-GPU IOBinding + CUDA Graph replay!
+gpu_iso = VoiceIsolator.from_pretrained("pro", variant="block64_fp16", device="cuda")
+clean_wav, sr = gpu_iso.process_file("noisy.wav", "clean.wav")
 
 # Real-time 10 ms causal streaming mode (480 float32 samples @ 48 kHz)
 iso.reset()
