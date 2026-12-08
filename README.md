@@ -108,7 +108,7 @@ clean_frame_480 = iso.step_10ms(frame_480)
 | Stack | Adapter | Description |
 |---|---|---|
 | **Pipecat** | [`integrations/pipecat/harmochrono_filter.py`](integrations/pipecat/harmochrono_filter.py) | Drop-in `BaseAudioFilter` replacing paid cloud filters before VAD/STT |
-| **LiveKit Agents** | [`integrations/livekit/agent_example.py`](integrations/livekit/agent_example.py) | Self-hosted `AudioStream` wrapper cleaning participant tracks on CPU |
+| **LiveKit Agents** | [`livekit-plugins-harmochrono`](integrations/livekit/livekit-plugins-harmochrono/README.md) | Official PyPI `rtc.FrameProcessor` plugin (`pip install livekit-plugins-harmochrono`, drop-in `harmochrono.BVC()`) |
 | **Browser (WebGPU / WASM)** | [`integrations/web_audioworklet/`](integrations/web_audioworklet/README.md) | 100% client-side Static HF Space (`$0` server cost, live A/B + mic) |
 | **Live Microphone** | [`examples/stream_microphone.py`](examples/stream_microphone.py) | 48 kHz live mic-to-speaker local CPU demo |
 

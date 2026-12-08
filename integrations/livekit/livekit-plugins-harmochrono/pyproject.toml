@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "livekit-plugins-harmochrono"
+version = "1.0.0"
+description = "Self-hosted 48 kHz real-time Voice Isolation & Background Voice Cancellation (BVC) plugin for LiveKit Agents powered by HarmoChrono (<9 ms CPU, zero cloud fees)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [
+  { name = "HarmoChrono Contributors" },
+]
+keywords = [
+  "livekit",
+  "livekit-agents",
+  "livekit-plugins",
+  "noise-cancellation",
+  "bvc",
+  "voice-isolation",
+  "harmochrono",
+  "onnx",
+  "real-time",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "harmochrono>=1.0.0",
+  "livekit>=1.0.0",
+  "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+gpu = ["harmochrono[gpu]>=1.0.0"]
+resample = ["scipy>=1.10.0"]
+
+[project.urls]
+Homepage = "https://github.com/vovanphuc/HarmoChrono"
+Repository = "https://github.com/vovanphuc/HarmoChrono"
+"Hugging Face" = "https://huggingface.co/VoVanPhuc/HarmoChrono"
+"Live Demo" = "https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU"
+
+[tool.setuptools.packages.find]
+include = ["livekit.plugins.harmochrono*"]
+
+[tool.setuptools.package-data]
+"livekit.plugins.harmochrono" = ["py.typed"]
