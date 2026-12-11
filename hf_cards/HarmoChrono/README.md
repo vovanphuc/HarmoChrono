@@ -18,12 +18,12 @@ tags:
 - wasm
 - audio
 datasets:
-- dns-challenge
-- librispeech_asr
-- ears
-- esc-50
-- demand
-- musan
+- openslr/librispeech_asr
+- 0x3/DNS-Challenge
+- philgzl/ears
+- ashraq/esc50
+- SPARCO-project/benchmark_DEMAND_noise
+- FluidInference/musan
 metrics:
 - dnsmos
 - nisqa
