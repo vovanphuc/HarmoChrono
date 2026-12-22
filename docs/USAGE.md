@@ -68,6 +68,9 @@ harmochrono clean noisy.wav clean.wav --model base --variant int8 --device cpu
 # Run 100% offline with a local .onnx file
 harmochrono clean noisy.wav clean.wav --onnx path/to/model_int8.onnx
 
+# Clean every audio file in a folder, loading the model once; writes recordings/a.flac to clean/a.wav
+harmochrono clean recordings/ clean/
+
 # Benchmark real-time 10 ms streaming or Block-64 throughput
 harmochrono bench --model pro --variant int8 --device cpu --threads 4
 harmochrono bench --model pro --variant block64_fp16 --device cuda

@@ -135,6 +135,90 @@ def test_cli_audio_stat_error(monkeypatch, capsys):
     assert "blocked.wav" in error and "Permission denied" in error
 
 
+class _CopyCleaner:
+    """Stands in for VoiceIsolator: copies the audio through soundfile, as the real one reads it."""
+
+    block_frames, is_block_mode = 1, False
+    cuda_graph_enabled = use_cuda_iobinding = False
+    active_provider, algorithmic_delay_ms = "CPUExecutionProvider", 0.0
+
+    def process_file_streaming(self, in_path, out_path, output_sample_rate=None, progress=None):
+        if Path(in_path).stem == "silent_nan":
+            raise FloatingPointError("Non-finite enhanced audio")
+        x, sr = sf.read(in_path, dtype="float32")
+        sf.write(out_path, x, sr)
+        return {"output_rate": sr, "output_frames": len(x)}
+
+
+def test_cli_clean_folder(tmp_path, monkeypatch, capsys):
+    src, out = tmp_path / "recordings", tmp_path / "clean"
+    src.mkdir()
+    sf.write(src / "a.wav", signal(1600), 16000)
+    sf.write(src / "b.FLAC", signal(800), 16000)
+    sf.write(src / "b.wav", signal(400), 16000)
+    (src / "broken.wav").write_bytes(b"not audio")
+    (src / "notes.txt").write_text("not audio either")
+    (src / "nested").mkdir()
+    sf.write(src / "nested" / "c.wav", signal(160), 16000)
+    loads = []
+    monkeypatch.setattr(cli, "_load_model", lambda args: loads.append(args.input) or _CopyCleaner())
+
+    assert cli.main(["clean", str(src), str(out), "--no-progress"]) == 1
+    assert loads == [str(src)]
+    assert sorted(p.name for p in out.iterdir()) == ["a.wav", "b.wav"]
+    assert sf.info(out / "a.wav").frames == 1600
+    assert sf.info(out / "b.wav").frames == 800
+    captured = capsys.readouterr()
+    assert "cleaned 2 of 4 files" in captured.out
+    assert f"could not clean {src / 'broken.wav'}" in captured.err
+    assert f"could not clean {src / 'b.wav'}: b.FLAC is also saved as {out / 'b.wav'}" in captured.err
+
+    # One name in two cases is one file on macOS and Windows; a failure partway goes on to the next
+    # file; hidden files are skipped and .aif and .opus count as audio.
+    for name in ("b.wav", "broken.wav", "b.FLAC"):
+        (src / name).unlink()
+    sf.write(src / "A.flac", signal(320), 16000)
+    sf.write(src / "silent_nan.wav", signal(16), 16000)
+    sf.write(src / "c.aif", signal(48), 16000, format="AIFF")
+    sf.write(src / "d.opus", signal(48000), 48000, format="OGG", subtype="OPUS")
+    sf.write(src / "._a.wav", signal(16), 16000)
+    assert cli.main(["clean", str(src), str(out / "2"), "--no-progress"]) == 1
+    assert sorted(p.name for p in (out / "2").iterdir()) == ["A.wav", "c.wav", "d.wav"]
+    captured = capsys.readouterr()
+    assert "cleaned 3 of 5 files" in captured.out
+    assert f"could not clean {src / 'a.wav'}: A.flac is also saved as" in captured.err
+    assert "silent_nan.wav: Non-finite enhanced audio" in captured.err
+
+    # Voice Lock leaves its reference out when it sits in the folder.
+    for name in ("A.flac", "silent_nan.wav", "c.aif", "d.opus"):
+        (src / name).unlink()
+    sf.write(src / "voice.wav", signal(160), 16000)
+    assert cli.main(["lock", str(src), str(out / "3"), "--reference", str(src / "voice.wav")]) == 0
+    assert sorted(p.name for p in (out / "3").iterdir()) == ["a.wav"]
+    assert "cleaned 1 of 1 files" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "files, output, message",
+    [
+        (["notes.txt"], "clean", "no audio files in"),
+        (["a.wav"], "in", "Use an output folder other than the input folder"),
+        (["a.wav"], "taken.wav", "output must be a folder when the input is a folder"),
+    ],
+)
+def test_cli_clean_folder_rejects_before_download(files, output, message, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("in").mkdir()
+    for name in files:
+        Path("in", name).write_bytes(b"")
+    Path("taken.wav").write_bytes(b"")
+    monkeypatch.setattr(runtime, "hf_hub_download", lambda **kw: pytest.fail("downloaded a model"))
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["clean", "in", output])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
+
+
 @pytest.fixture
 def models(monkeypatch):
     folder = os.getenv("HARMOCHRONO_TEST_V12")

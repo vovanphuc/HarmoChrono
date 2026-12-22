@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import stat
 import sys
 import time
@@ -45,6 +46,11 @@ def _check_audio_path(name: str, path: str, *, allow_fifo: bool = False) -> None
         raise ValueError(f"{name} is not a regular file: {path}")
 
 
+def _is_folder(path: str) -> bool:
+    """Whether path names a folder. Unlike Path("").is_dir(), False for "" and for paths that can't be read."""
+    return os.path.isdir(path)
+
+
 def _load_model(args):
     task = args.cmd
     if task == "bench":
@@ -58,7 +64,7 @@ def _load_model(args):
             if args.reference is None:
                 raise ValueError("keep and mute require --reference")
             _check_audio_path("reference", args.reference)
-    if args.input is not None:
+    if args.input is not None and not (args.cmd in ("clean", "lock") and _is_folder(args.input)):
         _check_audio_path("input", args.input, allow_fifo=args.cmd == "bench")
 
     api = {"clean": VoiceIsolator, "separate": MusicSeparator, "lock": VoiceLock}[task]
@@ -116,10 +122,73 @@ def cmd_separate(args):
     return 0
 
 
-def cmd_clean(args: argparse.Namespace) -> int:
+# Extensions that name a soundfile format by another name.
+_FORMAT_ALIASES = {"AIF": "AIFF", "OGA": "OGG", "OPUS": "OGG"}
+
+
+def _audio_files(folder: Path) -> list[Path]:
+    """Files directly in folder that soundfile can read, judged by their extension.
+
+    Hidden files are left out, such as the ._name.wav files macOS leaves on other drives."""
+    import soundfile as sf
+
+    formats = set(sf.available_formats())
+    try:
+        entries = list(folder.iterdir())
+    except OSError as exc:
+        raise ValueError(f"cannot read the input folder {folder}: {exc.strerror}") from exc
+    return sorted(
+        p
+        for p in entries
+        if not p.name.startswith(".")
+        and p.is_file()
+        and _FORMAT_ALIASES.get(p.suffix[1:].upper(), p.suffix[1:].upper()) in formats
+    )
+
+
+def _clean_folder(args: argparse.Namespace) -> int:
+    in_dir, out_dir = Path(args.input), Path(args.output)
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValueError(f"output must be a folder when the input is a folder: {out_dir}")
+    if out_dir.resolve() == in_dir.resolve():
+        raise ValueError("Use an output folder other than the input folder")
+    files = _audio_files(in_dir)
+    reference = getattr(args, "reference", None)
+    if reference and os.path.isfile(reference):
+        # Voice Lock's reference recording is not one of the files to clean.
+        files = [p for p in files if not p.samefile(reference)]
+    if not files:
+        raise ValueError(f"no audio files in {in_dir}")
     iso = _load_model(args)
-    in_p = Path(args.input)
-    out_p = Path(args.output)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    failed, taken = [], {}
+    for src in files:
+        dst = out_dir / (src.stem + ".wav")
+        key = dst.name.casefold()  # A.wav and a.wav are one file on macOS and Windows
+        if key in taken:
+            failed.append((src, f"{taken[key].name} is also saved as {dst}"))
+            continue
+        taken[key] = src
+        try:
+            _clean_file(iso, src, dst, args)
+        # soundfile and ONNX Runtime raise RuntimeError; non-finite output raises FloatingPointError
+        except (OSError, RuntimeError, ValueError, ArithmeticError) as exc:
+            failed.append((src, str(exc) or type(exc).__name__))
+    for src, reason in failed:
+        print(f"[HarmoChrono] could not clean {src}: {reason}", file=sys.stderr)
+    print(f"[HarmoChrono] cleaned {len(files) - len(failed)} of {len(files)} files into {out_dir}")
+    return 1 if failed else 0
+
+
+def cmd_clean(args: argparse.Namespace) -> int:
+    if _is_folder(args.input):
+        return _clean_folder(args)
+    iso = _load_model(args)
+    _clean_file(iso, Path(args.input), Path(args.output), args)
+    return 0
+
+
+def _clean_file(iso, in_p: Path, out_p: Path, args: argparse.Namespace) -> None:
     t0 = time.perf_counter()
     last_percent = -1
 
@@ -133,14 +202,16 @@ def cmd_clean(args: argparse.Namespace) -> int:
             last_percent = percent
 
     show = args.progress if args.progress is not None else sys.stderr.isatty()
-    stats = iso.process_file_streaming(
-        in_p,
-        out_p,
-        output_sample_rate=48000 if args.force_48k else None,
-        progress=progress if show else None,
-    )
-    if show:
-        print(file=sys.stderr)
+    try:
+        stats = iso.process_file_streaming(
+            in_p,
+            out_p,
+            output_sample_rate=48000 if args.force_48k else None,
+            progress=progress if show else None,
+        )
+    finally:
+        if show:
+            print(file=sys.stderr)
     sr = stats["output_rate"]
     dt = time.perf_counter() - t0
     dur = stats["output_frames"] / float(sr)
@@ -152,7 +223,6 @@ def cmd_clean(args: argparse.Namespace) -> int:
         f"in {dt:.2f}s (RTF={dt / max(1e-6, dur):.3f}x, {mode}, {iso.active_provider}{iob}{cg}, "
         f"delay={iso.algorithmic_delay_ms:.2f} ms)"
     )
-    return 0
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
@@ -257,15 +327,15 @@ def main(argv: list[str] | None = None) -> int:
     sep.set_defaults(func=cmd_separate)
 
     lock = sub.add_parser("lock", help="Keep or mute a reference speaker, or clean all speech")
-    lock.add_argument("input")
-    lock.add_argument("output")
+    lock.add_argument("input", help="Audio file, or a folder of them")
+    lock.add_argument("output", help="Output WAV, or a folder for a folder input")
     add_common(lock)
     add_speaker(lock)
     lock.set_defaults(func=cmd_clean, force_48k=False, progress=None)
 
-    p_cln = sub.add_parser("clean", help="Isolate speech from an audio file")
-    p_cln.add_argument("input", help="Path to noisy input WAV/FLAC")
-    p_cln.add_argument("output", help="Path to cleaned output WAV")
+    p_cln = sub.add_parser("clean", help="Isolate speech from an audio file or a folder of them")
+    p_cln.add_argument("input", help="Path to noisy input WAV/FLAC, or a folder of them")
+    p_cln.add_argument("output", help="Path to cleaned output WAV, or a folder for a folder input")
     p_cln.add_argument("--force-48k", action="store_true", help="Always save output at 48 kHz")
     p_cln.add_argument(
         "--progress", action=argparse.BooleanOptionalAction, default=None, help="Show progress on stderr"
