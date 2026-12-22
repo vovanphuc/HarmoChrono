@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .lite import LiteIsolator
 from .runtime import (
     _VARIANT_FILENAMES,
     DEFAULT_MODELS,
@@ -52,6 +53,11 @@ def _load_model(args):
 
     # Validate only the audio the selected task will read, before downloading a model.
     mode = None
+    lite = task == "clean" and (args.model or "").startswith("lite")
+    if task == "clean" and args.reference is not None:
+        if not lite:
+            raise ValueError("--reference needs --model lite_16k here. Voice Lock is the lock command")
+        _check_audio_path("reference", args.reference)
     if task == "lock":
         mode = args.mode or ("neutral" if args.cmd == "bench" and args.reference is None else "keep")
         if mode != "neutral":
@@ -62,6 +68,7 @@ def _load_model(args):
         _check_audio_path("input", args.input, allow_fifo=args.cmd == "bench")
 
     api = {"clean": VoiceIsolator, "separate": MusicSeparator, "lock": VoiceLock}[task]
+    api = LiteIsolator if lite else api
     kwargs = {
         "threads": args.threads,
         "provider": args.provider,
@@ -76,7 +83,7 @@ def _load_model(args):
             input_gain_guard=args.input_gain_guard,
         )
     if args.onnx:
-        if task == "lock":
+        if task == "lock" or lite:
             kwargs["encoder_path"] = args.encoder
         model = api.from_onnx(args.onnx, **kwargs)
     else:
@@ -90,6 +97,8 @@ def _load_model(args):
         model.set_mode(mode)
         if mode != "neutral":
             model.enroll(args.reference)
+    elif lite and args.reference is not None:
+        model.enroll(args.reference)
     return model
 
 
@@ -241,10 +250,11 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--input-gain-guard", action="store_true", help="Apply causal pre-gain to quiet input")
         p.add_argument("--level", type=float, default=100.0, help="Suppression wet/dry level 0..100")
 
-    def add_speaker(p):
+    def add_speaker(p, modes=True):
         p.add_argument("--reference", help="Short, clean recording of one speaker")
         p.add_argument("--encoder", help="Local CAM++ encoder for use with --onnx")
-        p.add_argument("--mode", choices=VoiceLock.modes)
+        if modes:
+            p.add_argument("--mode", choices=VoiceLock.modes)
 
     sub.add_parser("models", help="List supported presets").set_defaults(func=cmd_models)
     sep = sub.add_parser("separate", help="Split music into stereo vocals and accompaniment")
@@ -272,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     add_common(p_cln)
     add_speech(p_cln)
+    add_speaker(p_cln, modes=False)
     p_cln.set_defaults(func=cmd_clean)
 
     p_b = sub.add_parser("bench", help="Benchmark streaming hops or blocks and state RAM")

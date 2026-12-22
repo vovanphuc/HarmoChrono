@@ -370,6 +370,23 @@
         "webgpu_b8_fp32": "tse_16k/model_wgpu_b8_fp32.onnx",
         "webgpu_block64_fp16": "tse_16k/model_block64_fp16.onnx"
       }
+    },
+    "lite_16k": {
+      "task": "voice_isolation",
+      "sample_rate": 16000,
+      "channels": 1,
+      "n_fft": 512,
+      "hop_length": 160,
+      "n_bands": 24,
+      "lookahead_frames": 1,
+      "algorithmic_delay_ms": 32,
+      "serving_params": 3239680,
+      "emb_dim": 192,
+      "speaker_encoder": "speakers/campp_192.onnx",
+      "onnx_files": {
+        "int8": "lite_16k/model_int8.onnx",
+        "fp32": "lite_16k/model.onnx"
+      }
     }
   },
   "speakers": {
