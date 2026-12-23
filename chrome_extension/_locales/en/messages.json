@@ -6,5 +6,839 @@
   "extDescription": {
     "message": "Remove vocals or background music, clean noisy audio, or keep one voice. Works in any tab and on your files. Free, on your device.",
     "description": "Store summary, 132 characters at most"
+  },
+  "languageCode": {
+    "message": "en",
+    "description": "Language of this file, used for the lang attribute of the page"
+  },
+  "local": {
+    "message": "Local",
+    "description": "Badge in the header: processing stays on this computer"
+  },
+  "localTitle": {
+    "message": "All neural inference runs locally in Chrome via WebGPU/WASM. Zero bytes uploaded.",
+    "description": "Tooltip of the Local badge"
+  },
+  "settings": {
+    "message": "Settings",
+    "description": "Settings button and heading"
+  },
+  "readyToCapture": {
+    "message": "Ready to capture",
+    "description": "Status before a tab is captured"
+  },
+  "liveTool": {
+    "message": "Live · $1",
+    "description": "Status while a tool works on the tab. $1 is the tool, such as Voice Clean"
+  },
+  "liveOriginal": {
+    "message": "Live · Original",
+    "description": "Status while the tab plays unprocessed"
+  },
+  "replayOf": {
+    "message": "Replay · $1",
+    "description": "Status while a recording is replayed. $1 is Processed, Original or Speaker sample"
+  },
+  "speakerSample": {
+    "message": "Speaker sample",
+    "description": "The voice sample of Voice Lock"
+  },
+  "tabAudio": {
+    "message": "Tab audio",
+    "description": "Title before a tab is captured"
+  },
+  "currentTab": {
+    "message": "Current tab",
+    "description": "Title of a captured tab without a name"
+  },
+  "processTab": {
+    "message": "Process tab audio",
+    "description": "Name of the power switch for screen readers"
+  },
+  "on": {
+    "message": "ON",
+    "description": "Power switch, very short"
+  },
+  "off": {
+    "message": "OFF",
+    "description": "Power switch, very short"
+  },
+  "loadShort": {
+    "message": "LOAD",
+    "description": "Power switch while a model loads, very short"
+  },
+  "input": {
+    "message": "Input",
+    "description": "Legend of the incoming sound"
+  },
+  "output": {
+    "message": "Output",
+    "description": "Legend of the outgoing sound"
+  },
+  "liveWave": {
+    "message": "Live input vs output audio envelope",
+    "description": "Name of the moving graph for screen readers"
+  },
+  "meterIn": {
+    "message": "IN",
+    "description": "Level meter, very short"
+  },
+  "meterOut": {
+    "message": "OUT",
+    "description": "Level meter, very short"
+  },
+  "captureTab": {
+    "message": "Capture current tab",
+    "description": "Main button"
+  },
+  "stopCapture": {
+    "message": "Stop capture",
+    "description": "Button"
+  },
+  "tipCapture": {
+    "message": "Play audio in a tab, then capture it here.",
+    "description": "Hint under the main button"
+  },
+  "tipFailSafe": {
+    "message": "Original audio restored. Check performance below.",
+    "description": "Hint after the computer was too slow"
+  },
+  "tipLoadModel": {
+    "message": "Load a model below to start processing.",
+    "description": "Hint"
+  },
+  "tipSwitchOff": {
+    "message": "Switch off to hear the original tab.",
+    "description": "Hint next to the power switch"
+  },
+  "tipSwitchOn": {
+    "message": "Switch on to use $1.",
+    "description": "Hint next to the power switch. $1 is the tool"
+  },
+  "tipNeedsVoice": {
+    "message": "Lock a voice sample or select Clean all to start.",
+    "description": "Hint of Voice Lock. Clean all is the button cleanAll"
+  },
+  "audio": {
+    "message": "Audio",
+    "description": "Stands for the tool when none is loaded"
+  },
+  "cpuHelp": {
+    "message": "Using CPU? Check WebGPU on Ubuntu",
+    "description": "Link to the help in Settings"
+  },
+  "tools": {
+    "message": "Audio tools",
+    "description": "Name of the row of tabs for screen readers"
+  },
+  "tabClean": {
+    "message": "Clean",
+    "description": "Tab, one short word"
+  },
+  "tabSplit": {
+    "message": "Split",
+    "description": "Tab, one short word"
+  },
+  "tabLock": {
+    "message": "Lock",
+    "description": "Tab, one short word"
+  },
+  "tabFiles": {
+    "message": "Files",
+    "description": "Tab, one short word"
+  },
+  "voiceClean": {
+    "message": "Voice Clean",
+    "description": "Name of the noise removal tool"
+  },
+  "musicSplitter": {
+    "message": "Music Splitter",
+    "description": "Name of the tool that separates vocals and music"
+  },
+  "voiceLock": {
+    "message": "Voice Lock",
+    "description": "Name of the tool that keeps or mutes one person"
+  },
+  "cleanIntro": {
+    "message": "Reduce background noise while keeping speech clear."
+  },
+  "model": {
+    "message": "Model",
+    "description": "Label of the model list"
+  },
+  "cleanStrength": {
+    "message": "Clean strength",
+    "description": "Slider"
+  },
+  "checking": {
+    "message": "Checking...",
+    "description": "Badge before the state of a model is known"
+  },
+  "loaded": {
+    "message": "Loaded",
+    "description": "Badge: this model is in use"
+  },
+  "onDevice": {
+    "message": "On device",
+    "description": "Badge: this model is downloaded"
+  },
+  "aboutMb": {
+    "message": "≈ $1 MB",
+    "description": "Badge: size of the download"
+  },
+  "preparing": {
+    "message": "Preparing…",
+    "description": "Button while a model loads"
+  },
+  "turnOnTool": {
+    "message": "Turn on $1",
+    "description": "Button. $1 is the tool"
+  },
+  "toolReady": {
+    "message": "$1 ready",
+    "description": "Button of a tool that is in use. $1 is the tool"
+  },
+  "loadTool": {
+    "message": "Load $1",
+    "description": "Button. $1 is the tool"
+  },
+  "downloadTool": {
+    "message": "Download $1",
+    "description": "Button. $1 is the tool"
+  },
+  "splitIntro": {
+    "message": "Isolate vocals or adjust the balance as you listen."
+  },
+  "karaoke": {
+    "message": "Karaoke",
+    "description": "Preset: music without vocals"
+  },
+  "vocals": {
+    "message": "Vocals",
+    "description": "The voice part of a song"
+  },
+  "dialogueBoost": {
+    "message": "Dialogue boost",
+    "description": "Preset: speech louder than music"
+  },
+  "original": {
+    "message": "Original",
+    "description": "The sound before processing"
+  },
+  "music": {
+    "message": "Music",
+    "description": "Everything but the voice"
+  },
+  "lockIntro": {
+    "message": "Choose about 10 seconds of one voice to keep or mute."
+  },
+  "grabSample": {
+    "message": "Last 10s of tab",
+    "description": "Button that takes the voice sample from the captured tab"
+  },
+  "grabReady": {
+    "message": "Click after one person has talked for about 10 seconds",
+    "description": "Tooltip of that button"
+  },
+  "grabFirst": {
+    "message": "Capture a tab first",
+    "description": "Tooltip of that button before a tab is captured"
+  },
+  "openClip": {
+    "message": "Open voice clip",
+    "description": "Button that opens a file with the voice sample"
+  },
+  "clipFromTab": {
+    "message": "From the tab",
+    "description": "Where the voice sample came from"
+  },
+  "sampleFigures": {
+    "message": "Active $1s/$2s · RMS $3 dB · SNR $4 dB · Stab $5",
+    "description": "Measurements of the voice sample: seconds of speech, length, loudness, signal to noise, stability"
+  },
+  "listen": {
+    "message": "Listen",
+    "description": "Plays the voice sample"
+  },
+  "lockVoice": {
+    "message": "Lock voice",
+    "description": "Button"
+  },
+  "locking": {
+    "message": "Locking…",
+    "description": "The same button while it works"
+  },
+  "locked": {
+    "message": "Locked",
+    "description": "The same button when done"
+  },
+  "clear": {
+    "message": "Clear",
+    "description": "Forgets the voice sample"
+  },
+  "voiceLocked": {
+    "message": "Voice locked",
+    "description": "Badge"
+  },
+  "action": {
+    "message": "Action",
+    "description": "Label of Keep, Mute and Clean all"
+  },
+  "lockMode": {
+    "message": "Voice Lock Mode",
+    "description": "The same group for screen readers"
+  },
+  "keep": {
+    "message": "Keep",
+    "description": "Keep only this person"
+  },
+  "mute": {
+    "message": "Mute",
+    "description": "Remove only this person"
+  },
+  "cleanAll": {
+    "message": "Clean all",
+    "description": "Keep every voice, remove noise"
+  },
+  "targetActive": {
+    "message": "Target Speaker Active",
+    "description": "Light that shows whether the chosen person talks"
+  },
+  "voiceActivity": {
+    "message": "Output Voice Activity",
+    "description": "Light that shows whether anybody talks"
+  },
+  "lockPrivacy": {
+    "message": "Voice data stays in memory and clears when capture stops."
+  },
+  "badge_GOOD": {
+    "message": "GOOD",
+    "description": "Verdict on the voice sample"
+  },
+  "badge_TOO_SHORT": {
+    "message": "TOO SHORT",
+    "description": "Verdict on the voice sample"
+  },
+  "badge_TOO_QUIET": {
+    "message": "TOO QUIET",
+    "description": "Verdict on the voice sample"
+  },
+  "badge_CLIPPING": {
+    "message": "CLIPPING",
+    "description": "Verdict on the voice sample"
+  },
+  "badge_HIGH_NOISE_OR_OVERLAP": {
+    "message": "NOISY OR MIXED",
+    "description": "Verdict on the voice sample"
+  },
+  "badge_TWO_VOICES": {
+    "message": "TWO VOICES",
+    "description": "Verdict on the voice sample"
+  },
+  "qaGood": {
+    "message": "Clear single-speaker reference clip ready to lock."
+  },
+  "qaGoodShort": {
+    "message": "Clear voice, ready to lock. About 10 seconds would follow this person more reliably."
+  },
+  "qaShort": {
+    "message": "The sample is only $1s long. Use about 10 seconds of one person talking.",
+    "description": "$1 is a number of seconds"
+  },
+  "qaLittleSpeech": {
+    "message": "Only $1s of speech in this sample. Take it while the person talks.",
+    "description": "$1 is a number of seconds"
+  },
+  "qaQuiet": {
+    "message": "The sample is too quiet ($1 dBFS). Turn the volume up or take a louder moment."
+  },
+  "qaClipping": {
+    "message": "Clipping detected ($1% of the samples). Turn the volume down or take a cleaner moment."
+  },
+  "qaUnstable": {
+    "message": "The sound changes a lot. Several people may talk at once, or there is loud music. Press Listen before locking.",
+    "description": "Listen is the button listen"
+  },
+  "qaNoisy": {
+    "message": "Heavy background noise (SNR about $1 dB). Press Listen, or take a cleaner sample.",
+    "description": "Listen is the button listen"
+  },
+  "qaTwoVoices": {
+    "message": "This sample sounds like more than one voice, or very noisy. Press Listen, and take a new one if needed.",
+    "description": "Listen is the button listen"
+  },
+  "filesTitle": {
+    "message": "Local Lab",
+    "description": "Heading of the Files tab"
+  },
+  "filesIntro": {
+    "message": "Process a song, a recording or the sound of a video, up to 10 minutes, and export a WAV. Tab audio is never saved."
+  },
+  "dropLabel": {
+    "message": "Drop or select a local audio or video file",
+    "description": "Name of the drop area for screen readers"
+  },
+  "chooseFile": {
+    "message": "Choose an audio or video file"
+  },
+  "chooseAnother": {
+    "message": "Choose another file"
+  },
+  "fileTypes": {
+    "message": "or drop a WAV, MP3, FLAC, MP4, MOV or WebM here"
+  },
+  "processFile": {
+    "message": "Process file",
+    "description": "Button"
+  },
+  "downloadAndProcess": {
+    "message": "Download model & process",
+    "description": "The same button when the model is missing"
+  },
+  "cancel": {
+    "message": "Cancel",
+    "description": "Button"
+  },
+  "cancelling": {
+    "message": "Cancelling…"
+  },
+  "cancelled": {
+    "message": "Cancelled."
+  },
+  "fileWave": {
+    "message": "Local audio waveform",
+    "description": "Name of the graph for screen readers"
+  },
+  "play": {
+    "message": "Play",
+    "description": "Button"
+  },
+  "pause": {
+    "message": "Pause",
+    "description": "Button"
+  },
+  "position": {
+    "message": "Playback position",
+    "description": "Name of the slider for screen readers"
+  },
+  "mix": {
+    "message": "Mix",
+    "description": "Vocals and music at the chosen levels"
+  },
+  "processed": {
+    "message": "Processed",
+    "description": "The sound after processing"
+  },
+  "saveMix": {
+    "message": "Mix WAV",
+    "description": "Button that saves a WAV file"
+  },
+  "saveVocals": {
+    "message": "Vocals WAV",
+    "description": "Button that saves a WAV file"
+  },
+  "saveMusic": {
+    "message": "Music WAV",
+    "description": "Button that saves a WAV file"
+  },
+  "saveWav": {
+    "message": "Download WAV",
+    "description": "Button that saves a WAV file"
+  },
+  "openingFile": {
+    "message": "Opening the file…"
+  },
+  "preparingModel": {
+    "message": "Preparing model…"
+  },
+  "processedOf": {
+    "message": "Processed $1 of $2",
+    "description": "Progress as minutes and seconds, 1:20 of 3:45"
+  },
+  "doneIn": {
+    "message": "Done: $1 in $2s · RTF $3x ($4)",
+    "description": "$1 length of the file, $2 seconds it took, $3 speed, $4 graphics or CPU"
+  },
+  "firstMinutes": {
+    "message": "first $1 min",
+    "description": "Only the beginning of a long file is used"
+  },
+  "fileTooLong": {
+    "message": "That recording is $1 min long. Choose one under $2 min, or use the harmochrono command line for longer files."
+  },
+  "fileTooBig": {
+    "message": "That file is larger than $1 GB. Save its sound as a WAV or MP3 first."
+  },
+  "fileUnreadable": {
+    "message": "Could not read that file. Try another recording."
+  },
+  "videoSilent": {
+    "message": "Chrome found no sound it can read in this video."
+  },
+  "voiceChanged": {
+    "message": "Voice settings changed. Process the file again."
+  },
+  "modelUnavailable": {
+    "message": "Model unavailable. Check Settings and retry."
+  },
+  "modelChanged": {
+    "message": "The active model changed. Process the file again."
+  },
+  "stopBeforeSwitch": {
+    "message": "Stop capture before switching models for a file, or choose the active tab model."
+  },
+  "sampleFirst": {
+    "message": "Select Lock and set a speaker sample first, or choose Clean all."
+  },
+  "errorLine": {
+    "message": "Error: $1"
+  },
+  "holdOriginal": {
+    "message": "Hold to hear original",
+    "description": "Button that works while it is held"
+  },
+  "playingOriginal": {
+    "message": "Playing original",
+    "description": "The same button while it is held"
+  },
+  "last5s": {
+    "message": "Last 5s",
+    "description": "Label of the replay buttons"
+  },
+  "goLive": {
+    "message": "Go live",
+    "description": "Button that ends the replay"
+  },
+  "performance": {
+    "message": "Performance"
+  },
+  "engine": {
+    "message": "Engine",
+    "description": "Label of WEBGPU or WASM"
+  },
+  "resetTitle": {
+    "message": "Reset recurrent neural state & audio buffers",
+    "description": "Tooltip"
+  },
+  "resetLabel": {
+    "message": "Reset neural state",
+    "description": "The same button for screen readers"
+  },
+  "modelDelay": {
+    "message": "Model delay",
+    "description": "Short label of a figure"
+  },
+  "medianHop": {
+    "message": "Median / hop",
+    "description": "Short label of a figure: time per 10 ms of sound"
+  },
+  "buffer": {
+    "message": "Buffer",
+    "description": "Short label of a figure"
+  },
+  "underruns": {
+    "message": "Underruns",
+    "description": "Short label of a figure"
+  },
+  "limiter": {
+    "message": "Limiter",
+    "description": "Short label of a figure"
+  },
+  "path": {
+    "message": "Est. path",
+    "description": "Short label of a figure"
+  },
+  "pathTitle": {
+    "message": "AudioWorklet frame timing plus model delay. Excludes browser capture, resampling and device latency.",
+    "description": "Tooltip"
+  },
+  "tail": {
+    "message": "P99 / hop",
+    "description": "Short label of a figure"
+  },
+  "tailTitle": {
+    "message": "Worker service time per 10 ms hop over the session",
+    "description": "Tooltip"
+  },
+  "queueDrops": {
+    "message": "Queue drops",
+    "description": "Short label of a figure"
+  },
+  "queueTitle": {
+    "message": "Input blocks discarded from the inference queue",
+    "description": "Tooltip"
+  },
+  "trust": {
+    "message": "Audio stays on this device"
+  },
+  "studioSettings": {
+    "message": "Studio settings",
+    "description": "Name of the dialog for screen readers"
+  },
+  "close": {
+    "message": "Close",
+    "description": "Button"
+  },
+  "models": {
+    "message": "Models",
+    "description": "Heading"
+  },
+  "device": {
+    "message": "Device",
+    "description": "Heading"
+  },
+  "probing": {
+    "message": "Probing Chrome hardware..."
+  },
+  "benchmark": {
+    "message": "Benchmark",
+    "description": "Button"
+  },
+  "recommendation": {
+    "message": "Recommendation",
+    "description": "Button and heading"
+  },
+  "gpuSummary": {
+    "message": "Enable WebGPU on Ubuntu",
+    "description": "Heading of a help text"
+  },
+  "gpuCheck": {
+    "message": "If Engine shows WASM, check WebGPU and Vulkan in $1. Chrome can report hardware acceleration while Studio still runs on the CPU.",
+    "description": "$1 is chrome://gpu"
+  },
+  "gpuRestart": {
+    "message": "Save your work, quit Chrome completely, then run this command in Terminal to enable Vulkan and use it for ANGLE."
+  },
+  "gpuVerify": {
+    "message": "Reopen Studio, load the model and run Benchmark again. Look for $1 or $2 and an RTF below 1. These options apply to this launch only.",
+    "description": "$1 and $2 are WEBGPU FP32 and WEBGPU FP16"
+  },
+  "copyCommand": {
+    "message": "Copy command",
+    "description": "Button"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "pressCtrlC": {
+    "message": "Press Ctrl+C"
+  },
+  "optProbing": {
+    "message": "PROBING",
+    "description": "Badge, short"
+  },
+  "optChecking": {
+    "message": "Checking Chrome WebGPU, shader-f16, CPU threads, and SharedArrayBuffer..."
+  },
+  "usePreset": {
+    "message": "Use preset",
+    "description": "Button"
+  },
+  "dismiss": {
+    "message": "Dismiss",
+    "description": "Button"
+  },
+  "yes": {
+    "message": "Yes"
+  },
+  "no": {
+    "message": "No"
+  },
+  "cpuOnly": {
+    "message": "CPU ONLY",
+    "description": "Badge, short"
+  },
+  "webgpuReady": {
+    "message": "WebGPU ready for real-time audio enhancement and stereo music separation."
+  },
+  "webgpuMissing": {
+    "message": "WebGPU unavailable. Enable hardware acceleration for real-time models."
+  },
+  "webgpuFallback": {
+    "message": "Unavailable (WASM fallback)"
+  },
+  "suggested": {
+    "message": "Suggested preset · Base 16 kHz · $1",
+    "description": "$1 is FP16 or FP32"
+  },
+  "deviceFigures": {
+    "message": "WebGPU: $1\nCPU threads: $2 · SAB: $3\nSuggested preset: Base 16 kHz",
+    "description": "$1 graphics card, $2 number, $3 Yes or No"
+  },
+  "cached": {
+    "message": "Cached",
+    "description": "Badge of a downloaded model"
+  },
+  "available": {
+    "message": "Available",
+    "description": "Badge of a model that can be downloaded"
+  },
+  "delayMs": {
+    "message": "Delay $1 ms"
+  },
+  "download": {
+    "message": "Download",
+    "description": "Button"
+  },
+  "load": {
+    "message": "Load",
+    "description": "Button"
+  },
+  "importOnnx": {
+    "message": "Import .onnx",
+    "description": "Button"
+  },
+  "remove": {
+    "message": "Delete",
+    "description": "Button that deletes a downloaded model"
+  },
+  "clearVoice": {
+    "message": "Clear voice data",
+    "description": "Button"
+  },
+  "clearCache": {
+    "message": "Clear model cache",
+    "description": "Button"
+  },
+  "storageNote": {
+    "message": "Model weights are stored in IndexedDB with SHA-256 verification and are strictly separated from volatile RAM audio/voiceprint buffers. No audio ever leaves your browser."
+  },
+  "downloading": {
+    "message": "Downloading $1 from Hugging Face…",
+    "description": "$1 is a model"
+  },
+  "downloadingShare": {
+    "message": "Downloading $1: $2% ($3)…",
+    "description": "$1 is a model, $3 looks like 12.0 / 48.0 MB"
+  },
+  "loadingModel": {
+    "message": "Loading $1…",
+    "description": "$1 is a model"
+  },
+  "couldNotPrepare": {
+    "message": "Could not prepare $1. $2",
+    "description": "$1 is a model, $2 a sentence with the reason"
+  },
+  "couldNotLoad": {
+    "message": "Model could not be loaded."
+  },
+  "couldNotSet": {
+    "message": "Could not change audio settings."
+  },
+  "couldNotCapture": {
+    "message": "Could not capture active tab."
+  },
+  "couldNotStop": {
+    "message": "Could not stop capture."
+  },
+  "clickToolbar": {
+    "message": "Click the HarmoChrono toolbar icon on the tab you want to capture, then try again."
+  },
+  "couldNotSample": {
+    "message": "Could not take a voice sample from the tab."
+  },
+  "couldNotUseSample": {
+    "message": "Could not prepare this voice sample."
+  },
+  "couldNotOpenSample": {
+    "message": "Could not open this voice sample. $1",
+    "description": "$1 is the reason, from Chrome"
+  },
+  "couldNotListen": {
+    "message": "Could not play the voice sample."
+  },
+  "couldNotLock": {
+    "message": "Could not lock voiceprint."
+  },
+  "voiceCleared": {
+    "message": "Volatile voiceprint data cleared from RAM."
+  },
+  "cacheCleared": {
+    "message": "All cached ONNX model weights deleted from IndexedDB."
+  },
+  "importing": {
+    "message": "Importing $1 ($2 MB) + verifying SHA-256..."
+  },
+  "importFailed": {
+    "message": "Import failed: $1"
+  },
+  "benchFirst": {
+    "message": "Load a model first to benchmark live RTF on your hardware."
+  },
+  "benchRunning": {
+    "message": "Running live 14-block real-time benchmark on your device..."
+  },
+  "benchError": {
+    "message": "Benchmark error: $1"
+  },
+  "highLoad": {
+    "message": "High processing load. Try a lighter model."
+  },
+  "processingFailed": {
+    "message": "Processing failed"
+  },
+  "startNote": {
+    "message": "Engine init note: $1"
+  },
+  "errorOverloaded": {
+    "message": "Device overloaded (RTF $1x). Safely bypassed to original audio."
+  },
+  "errorInference": {
+    "message": "Inference error ($1). Safely bypassed to original audio."
+  },
+  "errorWorker": {
+    "message": "Worker crashed ($1). Safely bypassed to original audio."
+  },
+  "errorCaptureFirst": {
+    "message": "Capture a tab first, then take the sample while the person talks."
+  },
+  "errorSampleTimeout": {
+    "message": "The voice sample took too long. Try again."
+  },
+  "errorNothingRecorded": {
+    "message": "Nothing recorded yet. Let the person talk for about 10 seconds first."
+  },
+  "errorNotCapturing": {
+    "message": "Capture is not running."
+  },
+  "errorNoSample": {
+    "message": "Grab or open a voice sample first."
+  },
+  "errorSampleRejected": {
+    "message": "This voice sample cannot be used. Take a clearer one."
+  },
+  "errorSampleChanged": {
+    "message": "The speaker sample changed. Lock the current sample again."
+  },
+  "errorLoadFirst": {
+    "message": "Load a model before processing a file."
+  },
+  "errorInterrupted": {
+    "message": "Processing was interrupted. Process the file again."
+  },
+  "errorNoTab": {
+    "message": "No active tab found to capture."
+  },
+  "errorInternalPage": {
+    "message": "Chrome does not allow this on its own pages. Open YouTube, Meet, Spotify, or any media tab."
+  },
+  "errorNotDownloaded": {
+    "message": "This model is not on your device yet. Download or import it first."
+  },
+  "errorNoFp16": {
+    "message": "This model is FP16, but Chrome cannot run shader-f16 here. Use the FP32 variant instead."
+  },
+  "errorNoEncoder": {
+    "message": "The speaker encoder is missing. Download Voice Lock in Settings."
+  },
+  "errorChecksum": {
+    "message": "The downloaded model is damaged. Try again."
+  },
+  "errorDownload": {
+    "message": "Download failed ($1). Try again later.",
+    "description": "$1 is an HTTP status"
+  },
+  "errorDownloadIncomplete": {
+    "message": "The download was cut off. Try again."
   }
 }

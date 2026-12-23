@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import itertools
+import os
 import stat
 import sys
 import time
@@ -20,6 +22,9 @@ from .runtime import (
 from .separation import MusicSeparator
 from .version import __version__
 from .voice_lock import VoiceLock
+
+# What libsndfile opens. Anything else in a folder of recordings is left alone.
+AUDIO_SUFFIXES = {".aif", ".aiff", ".au", ".caf", ".flac", ".mp3", ".oga", ".ogg", ".opus", ".w64", ".wav"}
 
 
 def _resolve_cli_variant(args: argparse.Namespace, for_bench: bool = False) -> str:
@@ -125,10 +130,51 @@ def cmd_separate(args):
     return 0
 
 
+def _plan_folder(folder: Path, target: Path) -> list[tuple[Path, Path]]:
+    """Pairs of (recording, WAV to write) for the audio files directly in folder.
+
+    WAV files keep their name. A second recording with that name, a.flac next to a.wav, becomes a.flac.wav."""
+    if target.exists() and not target.is_dir():
+        raise ValueError(f"the input is a folder, so the output must be a folder too: {target}")
+    if target.resolve() == folder.resolve():
+        raise ValueError("choose another output folder, or the recordings would be overwritten")
+    try:
+        found = sorted(p for p in folder.iterdir() if p.suffix.lower() in AUDIO_SUFFIXES and p.is_file())
+    except OSError as exc:
+        raise ValueError(f"cannot read folder {folder}: {exc.strerror}") from exc
+    found = [p for p in found if not p.name.startswith(".")]  # ._a.wav is macOS metadata, not a recording
+    if not found:
+        raise ValueError(f"no audio files in {folder}")
+    jobs, taken = [], set()  # names in lower case: A.wav and a.wav are one file on Windows and macOS
+    for p in sorted(found, key=lambda p: p.suffix.lower() != ".wav"):
+        options = itertools.chain((p.stem, p.name), (f"{p.name}-{i}" for i in itertools.count(2)))
+        name = next(n for n in options if n.lower() not in taken)
+        taken.add(name.lower())
+        jobs.append((p, target / f"{name}.wav"))
+    return sorted(jobs)
+
+
 def cmd_clean(args: argparse.Namespace) -> int:
-    iso = _load_model(args)
-    in_p = Path(args.input)
-    out_p = Path(args.output)
+    source, target = Path(args.input), Path(args.output)
+    if not os.path.isdir(args.input):
+        _clean_file(_load_model(args), source, target, args)
+        return 0
+
+    jobs = _plan_folder(source, target)
+    model = _load_model(argparse.Namespace(**{**vars(args), "input": None}))  # the input is checked already
+    failed = 0
+    for i, (src, dst) in enumerate(jobs, 1):
+        print(f"[{i}/{len(jobs)}] {src.name}", file=sys.stderr)
+        try:
+            _clean_file(model, src, dst, args)
+        except (ArithmeticError, OSError, RuntimeError, ValueError) as exc:  # one damaged file
+            failed += 1
+            print(f"[HarmoChrono] {src.name} was skipped: {exc or type(exc).__name__}", file=sys.stderr)
+    print(f"[HarmoChrono] {len(jobs) - failed} of {len(jobs)} recordings saved in {target}")
+    return 1 if failed else 0
+
+
+def _clean_file(iso, in_p: Path, out_p: Path, args: argparse.Namespace) -> None:
     t0 = time.perf_counter()
     last_percent = -1
 
@@ -161,7 +207,6 @@ def cmd_clean(args: argparse.Namespace) -> int:
         f"in {dt:.2f}s (RTF={dt / max(1e-6, dur):.3f}x, {mode}, {iso.active_provider}{iob}{cg}, "
         f"delay={iso.algorithmic_delay_ms:.2f} ms)"
     )
-    return 0
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
@@ -251,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--level", type=float, default=100.0, help="Suppression wet/dry level 0..100")
 
     def add_speaker(p, modes=True):
-        p.add_argument("--reference", help="Short, clean recording of one speaker")
+        p.add_argument("--reference", help="Clean recording of one speaker, about 10 seconds")
         p.add_argument("--encoder", help="Local CAM++ encoder for use with --onnx")
         if modes:
             p.add_argument("--mode", choices=VoiceLock.modes)
@@ -267,15 +312,15 @@ def main(argv: list[str] | None = None) -> int:
     sep.set_defaults(func=cmd_separate)
 
     lock = sub.add_parser("lock", help="Keep or mute a reference speaker, or clean all speech")
-    lock.add_argument("input")
-    lock.add_argument("output")
+    lock.add_argument("input", help="Recording, or a folder of recordings")
+    lock.add_argument("output", help="WAV file, or a folder if the input is one")
     add_common(lock)
     add_speaker(lock)
     lock.set_defaults(func=cmd_clean, force_48k=False, progress=None)
 
-    p_cln = sub.add_parser("clean", help="Isolate speech from an audio file")
-    p_cln.add_argument("input", help="Path to noisy input WAV/FLAC")
-    p_cln.add_argument("output", help="Path to cleaned output WAV")
+    p_cln = sub.add_parser("clean", help="Isolate speech from a recording or a folder of recordings")
+    p_cln.add_argument("input", help="Noisy recording, or a folder of them (WAV, FLAC, MP3, OGG, AIFF)")
+    p_cln.add_argument("output", help="Cleaned WAV file, or a folder if the input is one")
     p_cln.add_argument("--force-48k", action="store_true", help="Always save output at 48 kHz")
     p_cln.add_argument(
         "--progress", action=argparse.BooleanOptionalAction, default=None, help="Show progress on stderr"

@@ -6,5 +6,689 @@
   "extDescription": {
     "message": "Tách lời, bỏ nhạc nền, lọc tiếng ồn hoặc chỉ giữ một giọng nói. Dùng cho mọi tab và file của bạn. Miễn phí, chạy ngay trên máy.",
     "description": "Mô tả ngắn, tối đa 132 ký tự"
+  },
+  "languageCode": {
+    "message": "vi"
+  },
+  "local": {
+    "message": "Trên máy"
+  },
+  "localTitle": {
+    "message": "Model chạy ngay trong Chrome bằng WebGPU hoặc WASM. Không gửi âm thanh đi đâu."
+  },
+  "settings": {
+    "message": "Cài đặt"
+  },
+  "readyToCapture": {
+    "message": "Sẵn sàng"
+  },
+  "liveTool": {
+    "message": "Đang chạy · $1"
+  },
+  "liveOriginal": {
+    "message": "Đang chạy · Tiếng gốc"
+  },
+  "replayOf": {
+    "message": "Phát lại · $1"
+  },
+  "speakerSample": {
+    "message": "Mẫu giọng"
+  },
+  "tabAudio": {
+    "message": "Âm thanh tab"
+  },
+  "currentTab": {
+    "message": "Tab hiện tại"
+  },
+  "processTab": {
+    "message": "Xử lý âm thanh tab"
+  },
+  "on": {
+    "message": "BẬT"
+  },
+  "off": {
+    "message": "TẮT"
+  },
+  "loadShort": {
+    "message": "TẢI"
+  },
+  "input": {
+    "message": "Vào"
+  },
+  "output": {
+    "message": "Ra"
+  },
+  "liveWave": {
+    "message": "Đường bao âm thanh vào và ra"
+  },
+  "meterIn": {
+    "message": "VÀO"
+  },
+  "meterOut": {
+    "message": "RA"
+  },
+  "captureTab": {
+    "message": "Lấy âm thanh tab này"
+  },
+  "stopCapture": {
+    "message": "Dừng lại"
+  },
+  "tipCapture": {
+    "message": "Mở âm thanh trong một tab rồi bấm nút trên."
+  },
+  "tipFailSafe": {
+    "message": "Đã trả về tiếng gốc. Xem mục Hiệu năng bên dưới."
+  },
+  "tipLoadModel": {
+    "message": "Tải một model bên dưới để bắt đầu."
+  },
+  "tipSwitchOff": {
+    "message": "Tắt để nghe tiếng gốc của tab."
+  },
+  "tipSwitchOn": {
+    "message": "Bật để dùng $1."
+  },
+  "tipNeedsVoice": {
+    "message": "Khóa một mẫu giọng hoặc chọn Lọc ồn tất cả để bắt đầu."
+  },
+  "audio": {
+    "message": "Âm thanh"
+  },
+  "cpuHelp": {
+    "message": "Đang chạy bằng CPU? Kiểm tra WebGPU trên Ubuntu"
+  },
+  "tools": {
+    "message": "Công cụ âm thanh"
+  },
+  "tabClean": {
+    "message": "Lọc ồn"
+  },
+  "tabSplit": {
+    "message": "Tách nhạc"
+  },
+  "tabLock": {
+    "message": "Khóa giọng"
+  },
+  "tabFiles": {
+    "message": "Tệp"
+  },
+  "voiceClean": {
+    "message": "Lọc ồn"
+  },
+  "musicSplitter": {
+    "message": "Tách nhạc"
+  },
+  "voiceLock": {
+    "message": "Khóa giọng"
+  },
+  "cleanIntro": {
+    "message": "Giảm tiếng ồn nền mà vẫn giữ giọng nói rõ."
+  },
+  "model": {
+    "message": "Model"
+  },
+  "cleanStrength": {
+    "message": "Mức lọc"
+  },
+  "checking": {
+    "message": "Đang kiểm tra…"
+  },
+  "loaded": {
+    "message": "Đang dùng"
+  },
+  "onDevice": {
+    "message": "Có sẵn"
+  },
+  "aboutMb": {
+    "message": "≈ $1 MB"
+  },
+  "preparing": {
+    "message": "Đang chuẩn bị…"
+  },
+  "turnOnTool": {
+    "message": "Bật $1"
+  },
+  "toolReady": {
+    "message": "$1 đã sẵn sàng"
+  },
+  "loadTool": {
+    "message": "Mở $1"
+  },
+  "downloadTool": {
+    "message": "Tải xuống $1"
+  },
+  "splitIntro": {
+    "message": "Tách giọng hát hoặc chỉnh cân bằng ngay khi nghe."
+  },
+  "karaoke": {
+    "message": "Karaoke"
+  },
+  "vocals": {
+    "message": "Giọng hát"
+  },
+  "dialogueBoost": {
+    "message": "Nổi lời thoại"
+  },
+  "original": {
+    "message": "Tiếng gốc"
+  },
+  "music": {
+    "message": "Nhạc nền"
+  },
+  "lockIntro": {
+    "message": "Chọn khoảng 10 giây giọng của một người để giữ lại hoặc tắt đi."
+  },
+  "grabSample": {
+    "message": "10 giây cuối của tab"
+  },
+  "grabReady": {
+    "message": "Bấm sau khi một người đã nói khoảng 10 giây"
+  },
+  "grabFirst": {
+    "message": "Hãy lấy âm thanh tab trước"
+  },
+  "openClip": {
+    "message": "Mở tệp giọng"
+  },
+  "clipFromTab": {
+    "message": "Từ tab"
+  },
+  "sampleFigures": {
+    "message": "Có giọng $1s/$2s · RMS $3 dB · SNR $4 dB · Ổn định $5"
+  },
+  "listen": {
+    "message": "Nghe"
+  },
+  "lockVoice": {
+    "message": "Khóa giọng"
+  },
+  "locking": {
+    "message": "Đang khóa…"
+  },
+  "locked": {
+    "message": "Đã khóa"
+  },
+  "clear": {
+    "message": "Xóa"
+  },
+  "voiceLocked": {
+    "message": "Đã khóa giọng"
+  },
+  "action": {
+    "message": "Thao tác"
+  },
+  "lockMode": {
+    "message": "Chế độ khóa giọng"
+  },
+  "keep": {
+    "message": "Giữ"
+  },
+  "mute": {
+    "message": "Tắt"
+  },
+  "cleanAll": {
+    "message": "Lọc ồn tất cả"
+  },
+  "targetActive": {
+    "message": "Người được chọn đang nói"
+  },
+  "voiceActivity": {
+    "message": "Có giọng ở đầu ra"
+  },
+  "lockPrivacy": {
+    "message": "Dữ liệu giọng chỉ nằm trong bộ nhớ và bị xóa khi dừng."
+  },
+  "badge_GOOD": {
+    "message": "TỐT"
+  },
+  "badge_TOO_SHORT": {
+    "message": "QUÁ NGẮN"
+  },
+  "badge_TOO_QUIET": {
+    "message": "QUÁ NHỎ"
+  },
+  "badge_CLIPPING": {
+    "message": "VỠ TIẾNG"
+  },
+  "badge_HIGH_NOISE_OR_OVERLAP": {
+    "message": "ỒN HOẶC LẪN"
+  },
+  "badge_TWO_VOICES": {
+    "message": "HAI GIỌNG"
+  },
+  "qaGood": {
+    "message": "Giọng rõ, có thể khóa."
+  },
+  "qaGoodShort": {
+    "message": "Giọng rõ, có thể khóa. Mẫu khoảng 10 giây sẽ bám người này chắc hơn."
+  },
+  "qaShort": {
+    "message": "Mẫu chỉ dài $1 giây. Hãy lấy khoảng 10 giây một người nói."
+  },
+  "qaLittleSpeech": {
+    "message": "Mẫu chỉ có $1 giây tiếng nói. Hãy lấy khi người đó đang nói."
+  },
+  "qaQuiet": {
+    "message": "Mẫu quá nhỏ ($1 dBFS). Tăng âm lượng hoặc chọn đoạn to hơn."
+  },
+  "qaClipping": {
+    "message": "Âm thanh bị vỡ ($1% số mẫu). Giảm âm lượng hoặc chọn đoạn sạch hơn."
+  },
+  "qaUnstable": {
+    "message": "Âm thanh thay đổi nhiều. Có thể nhiều người nói cùng lúc hoặc nhạc to. Bấm Nghe trước khi khóa."
+  },
+  "qaNoisy": {
+    "message": "Nền rất ồn (SNR khoảng $1 dB). Bấm Nghe, hoặc lấy mẫu sạch hơn."
+  },
+  "qaTwoVoices": {
+    "message": "Mẫu này nghe như có nhiều hơn một giọng, hoặc rất ồn. Bấm Nghe và lấy lại nếu cần."
+  },
+  "filesTitle": {
+    "message": "Xử lý tệp"
+  },
+  "filesIntro": {
+    "message": "Xử lý bài hát, bản ghi hoặc tiếng của video, dài tới 10 phút, rồi lưu WAV. Âm thanh tab không bao giờ được lưu."
+  },
+  "dropLabel": {
+    "message": "Thả hoặc chọn tệp âm thanh hay video trên máy"
+  },
+  "chooseFile": {
+    "message": "Chọn tệp âm thanh hoặc video"
+  },
+  "chooseAnother": {
+    "message": "Chọn tệp khác"
+  },
+  "fileTypes": {
+    "message": "hoặc thả WAV, MP3, FLAC, MP4, MOV, WebM vào đây"
+  },
+  "processFile": {
+    "message": "Xử lý tệp"
+  },
+  "downloadAndProcess": {
+    "message": "Tải model rồi xử lý"
+  },
+  "cancel": {
+    "message": "Hủy"
+  },
+  "cancelling": {
+    "message": "Đang hủy…"
+  },
+  "cancelled": {
+    "message": "Đã hủy."
+  },
+  "fileWave": {
+    "message": "Dạng sóng của tệp"
+  },
+  "play": {
+    "message": "Phát"
+  },
+  "pause": {
+    "message": "Tạm dừng"
+  },
+  "position": {
+    "message": "Vị trí phát"
+  },
+  "mix": {
+    "message": "Bản trộn"
+  },
+  "processed": {
+    "message": "Đã xử lý"
+  },
+  "saveMix": {
+    "message": "Lưu bản trộn"
+  },
+  "saveVocals": {
+    "message": "Lưu giọng hát"
+  },
+  "saveMusic": {
+    "message": "Lưu nhạc nền"
+  },
+  "saveWav": {
+    "message": "Lưu WAV"
+  },
+  "openingFile": {
+    "message": "Đang mở tệp…"
+  },
+  "preparingModel": {
+    "message": "Đang chuẩn bị model…"
+  },
+  "processedOf": {
+    "message": "Đã xử lý $1 / $2"
+  },
+  "doneIn": {
+    "message": "Xong: $1 trong $2 giây · RTF $3x ($4)"
+  },
+  "firstMinutes": {
+    "message": "$1 phút đầu"
+  },
+  "fileTooLong": {
+    "message": "Tệp này dài $1 phút. Hãy chọn tệp dưới $2 phút, hoặc dùng lệnh harmochrono cho tệp dài hơn."
+  },
+  "fileTooBig": {
+    "message": "Tệp này lớn hơn $1 GB. Hãy lưu riêng phần tiếng thành WAV hoặc MP3 trước."
+  },
+  "fileUnreadable": {
+    "message": "Không đọc được tệp này. Hãy thử tệp khác."
+  },
+  "videoSilent": {
+    "message": "Không tìm thấy âm thanh mà Chrome đọc được trong video này."
+  },
+  "voiceChanged": {
+    "message": "Cài đặt giọng đã đổi. Hãy xử lý lại tệp."
+  },
+  "modelUnavailable": {
+    "message": "Không dùng được model. Kiểm tra Cài đặt rồi thử lại."
+  },
+  "modelChanged": {
+    "message": "Model đã đổi. Hãy xử lý lại tệp."
+  },
+  "stopBeforeSwitch": {
+    "message": "Hãy dừng lấy âm thanh tab trước khi đổi model cho tệp, hoặc chọn đúng model tab đang dùng."
+  },
+  "sampleFirst": {
+    "message": "Mở Khóa giọng và đặt mẫu giọng trước, hoặc chọn Lọc ồn tất cả."
+  },
+  "errorLine": {
+    "message": "Lỗi: $1"
+  },
+  "holdOriginal": {
+    "message": "Giữ để nghe tiếng gốc"
+  },
+  "playingOriginal": {
+    "message": "Đang phát tiếng gốc"
+  },
+  "last5s": {
+    "message": "5 giây cuối"
+  },
+  "goLive": {
+    "message": "Về trực tiếp"
+  },
+  "performance": {
+    "message": "Hiệu năng"
+  },
+  "engine": {
+    "message": "Bộ xử lý"
+  },
+  "resetTitle": {
+    "message": "Đặt lại bộ nhớ của model và bộ đệm âm thanh"
+  },
+  "resetLabel": {
+    "message": "Đặt lại bộ nhớ của model"
+  },
+  "modelDelay": {
+    "message": "Trễ của model"
+  },
+  "medianHop": {
+    "message": "Trung vị / khung"
+  },
+  "buffer": {
+    "message": "Bộ đệm"
+  },
+  "underruns": {
+    "message": "Hụt tiếng"
+  },
+  "limiter": {
+    "message": "Giới hạn đỉnh"
+  },
+  "path": {
+    "message": "Trễ ước tính"
+  },
+  "pathTitle": {
+    "message": "Thời gian khung của AudioWorklet cộng trễ của model. Chưa tính trễ của trình duyệt, đổi tần số và loa."
+  },
+  "tail": {
+    "message": "P99 / khung"
+  },
+  "tailTitle": {
+    "message": "Thời gian xử lý mỗi khung 10 ms trong cả phiên"
+  },
+  "queueDrops": {
+    "message": "Khối bị bỏ"
+  },
+  "queueTitle": {
+    "message": "Số khối âm thanh bị bỏ khỏi hàng đợi"
+  },
+  "trust": {
+    "message": "Âm thanh không rời khỏi máy này"
+  },
+  "studioSettings": {
+    "message": "Cài đặt Studio"
+  },
+  "close": {
+    "message": "Đóng"
+  },
+  "models": {
+    "message": "Model"
+  },
+  "device": {
+    "message": "Thiết bị"
+  },
+  "probing": {
+    "message": "Đang kiểm tra phần cứng…"
+  },
+  "benchmark": {
+    "message": "Đo tốc độ"
+  },
+  "recommendation": {
+    "message": "Gợi ý"
+  },
+  "gpuSummary": {
+    "message": "Bật WebGPU trên Ubuntu"
+  },
+  "gpuCheck": {
+    "message": "Nếu mục Bộ xử lý ghi WASM, hãy xem WebGPU và Vulkan ở $1. Chrome có thể báo đã bật tăng tốc phần cứng dù Studio vẫn chạy bằng CPU."
+  },
+  "gpuRestart": {
+    "message": "Lưu công việc, thoát hẳn Chrome, rồi chạy lệnh này trong Terminal để bật Vulkan và dùng nó cho ANGLE."
+  },
+  "gpuVerify": {
+    "message": "Mở lại Studio, tải model rồi bấm Đo tốc độ lần nữa. Kết quả cần là $1 hoặc $2 với RTF dưới 1. Các tùy chọn này chỉ có tác dụng cho lần mở này."
+  },
+  "copyCommand": {
+    "message": "Chép lệnh"
+  },
+  "copied": {
+    "message": "Đã chép"
+  },
+  "pressCtrlC": {
+    "message": "Nhấn Ctrl+C"
+  },
+  "optProbing": {
+    "message": "ĐANG XEM"
+  },
+  "optChecking": {
+    "message": "Đang kiểm tra WebGPU, shader-f16, số luồng CPU và SharedArrayBuffer…"
+  },
+  "usePreset": {
+    "message": "Dùng gợi ý"
+  },
+  "dismiss": {
+    "message": "Bỏ qua"
+  },
+  "yes": {
+    "message": "Có"
+  },
+  "no": {
+    "message": "Không"
+  },
+  "cpuOnly": {
+    "message": "CHỈ CPU"
+  },
+  "webgpuReady": {
+    "message": "WebGPU sẵn sàng cho lọc ồn và tách nhạc theo thời gian thực."
+  },
+  "webgpuMissing": {
+    "message": "Không có WebGPU. Hãy bật tăng tốc phần cứng để chạy theo thời gian thực."
+  },
+  "webgpuFallback": {
+    "message": "Không có (chạy bằng WASM)"
+  },
+  "suggested": {
+    "message": "Gợi ý · Base 16 kHz · $1"
+  },
+  "deviceFigures": {
+    "message": "WebGPU: $1\nSố luồng CPU: $2 · SAB: $3\nGợi ý: Base 16 kHz"
+  },
+  "cached": {
+    "message": "Có sẵn"
+  },
+  "available": {
+    "message": "Chưa tải"
+  },
+  "delayMs": {
+    "message": "Trễ $1 ms"
+  },
+  "download": {
+    "message": "Tải xuống"
+  },
+  "load": {
+    "message": "Dùng"
+  },
+  "importOnnx": {
+    "message": "Nhập .onnx"
+  },
+  "remove": {
+    "message": "Xóa"
+  },
+  "clearVoice": {
+    "message": "Xóa dữ liệu giọng"
+  },
+  "clearCache": {
+    "message": "Xóa model đã tải"
+  },
+  "storageNote": {
+    "message": "Model được lưu trong IndexedDB và kiểm bằng SHA-256, tách hẳn khỏi âm thanh và mẫu giọng chỉ nằm trong RAM. Âm thanh không bao giờ rời trình duyệt."
+  },
+  "downloading": {
+    "message": "Đang tải $1 từ Hugging Face…"
+  },
+  "downloadingShare": {
+    "message": "Đang tải $1: $2% ($3)…"
+  },
+  "loadingModel": {
+    "message": "Đang mở $1…"
+  },
+  "couldNotPrepare": {
+    "message": "Không chuẩn bị được $1. $2"
+  },
+  "couldNotLoad": {
+    "message": "Không mở được model."
+  },
+  "couldNotSet": {
+    "message": "Không đổi được cài đặt âm thanh."
+  },
+  "couldNotCapture": {
+    "message": "Không lấy được âm thanh của tab này."
+  },
+  "couldNotStop": {
+    "message": "Không dừng được."
+  },
+  "clickToolbar": {
+    "message": "Bấm biểu tượng HarmoChrono trên thanh công cụ ở tab bạn muốn lấy âm thanh, rồi thử lại."
+  },
+  "couldNotSample": {
+    "message": "Không lấy được mẫu giọng từ tab."
+  },
+  "couldNotUseSample": {
+    "message": "Không dùng được mẫu giọng này."
+  },
+  "couldNotOpenSample": {
+    "message": "Không mở được mẫu giọng này. $1"
+  },
+  "couldNotListen": {
+    "message": "Không phát được mẫu giọng."
+  },
+  "couldNotLock": {
+    "message": "Không khóa được giọng."
+  },
+  "voiceCleared": {
+    "message": "Đã xóa dữ liệu giọng khỏi bộ nhớ."
+  },
+  "cacheCleared": {
+    "message": "Đã xóa mọi model đã tải."
+  },
+  "importing": {
+    "message": "Đang nhập $1 ($2 MB) và kiểm SHA-256…"
+  },
+  "importFailed": {
+    "message": "Không nhập được: $1"
+  },
+  "benchFirst": {
+    "message": "Hãy tải một model trước khi đo tốc độ."
+  },
+  "benchRunning": {
+    "message": "Đang đo tốc độ trên máy này…"
+  },
+  "benchError": {
+    "message": "Lỗi khi đo: $1"
+  },
+  "highLoad": {
+    "message": "Máy đang quá tải. Hãy thử model nhẹ hơn."
+  },
+  "processingFailed": {
+    "message": "Xử lý không thành công"
+  },
+  "startNote": {
+    "message": "Lưu ý khi khởi động: $1"
+  },
+  "errorOverloaded": {
+    "message": "Máy quá tải (RTF $1x). Đã trả về tiếng gốc."
+  },
+  "errorInference": {
+    "message": "Lỗi khi chạy model ($1). Đã trả về tiếng gốc."
+  },
+  "errorWorker": {
+    "message": "Bộ xử lý bị dừng ($1). Đã trả về tiếng gốc."
+  },
+  "errorCaptureFirst": {
+    "message": "Hãy lấy âm thanh tab trước, rồi lấy mẫu khi người đó đang nói."
+  },
+  "errorSampleTimeout": {
+    "message": "Lấy mẫu giọng quá lâu. Hãy thử lại."
+  },
+  "errorNothingRecorded": {
+    "message": "Chưa có gì để lấy. Hãy để người đó nói khoảng 10 giây trước."
+  },
+  "errorNotCapturing": {
+    "message": "Chưa lấy âm thanh tab nào."
+  },
+  "errorNoSample": {
+    "message": "Hãy lấy hoặc mở một mẫu giọng trước."
+  },
+  "errorSampleRejected": {
+    "message": "Không dùng được mẫu giọng này. Hãy lấy mẫu rõ hơn."
+  },
+  "errorSampleChanged": {
+    "message": "Mẫu giọng đã đổi. Hãy khóa lại mẫu hiện tại."
+  },
+  "errorLoadFirst": {
+    "message": "Hãy tải một model trước khi xử lý tệp."
+  },
+  "errorInterrupted": {
+    "message": "Quá trình xử lý bị ngắt. Hãy xử lý lại tệp."
+  },
+  "errorNoTab": {
+    "message": "Không tìm thấy tab nào để lấy âm thanh."
+  },
+  "errorInternalPage": {
+    "message": "Chrome không cho phép việc này trên các trang riêng của Chrome. Hãy mở YouTube, Meet, Spotify hoặc tab khác có âm thanh."
+  },
+  "errorNotDownloaded": {
+    "message": "Model này chưa có trên máy. Hãy tải xuống hoặc nhập trước."
+  },
+  "errorNoFp16": {
+    "message": "Model này là FP16 nhưng Chrome trên máy này không chạy được shader-f16. Hãy dùng bản FP32."
+  },
+  "errorNoEncoder": {
+    "message": "Thiếu bộ nhận dạng giọng. Hãy tải Khóa giọng trong Cài đặt."
+  },
+  "errorChecksum": {
+    "message": "Model tải về bị hỏng. Hãy thử lại."
+  },
+  "errorDownload": {
+    "message": "Tải xuống không thành công ($1). Hãy thử lại sau."
+  },
+  "errorDownloadIncomplete": {
+    "message": "Tải xuống bị ngắt giữa chừng. Hãy thử lại."
   }
 }

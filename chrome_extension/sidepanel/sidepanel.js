@@ -5,7 +5,7 @@
  *   - 60fps Dual Waveform Canvas Visualizer (IN lavender vs OUT mint from scalar Worklet telemetry)
  *   - Full state hydration on reopen (`tabTitle`, preset, sliders, TSE state, telemetry)
  *   - First-Run Auto Device Optimization card with 1-click "Apply Recommended"
- *   - Phase P3 Voice Lock UI (Grab Last 3s, Upload 3s Clip, Enrollment QA badge, Audition, Keep/Mute/Neutral, honest TSAD LED)
+ *   - Phase P3 Voice Lock UI (Grab last 10s, open a clip, Enrollment QA badge, Audition, Keep/Mute/Neutral, honest TSAD LED)
  *   - Local Audio Sandbox Tester (drop/select user's own .wav/.mp3 -> process with exact loaded WebGPU engine -> live A/B -> WAV export)
  *   - 1-Click Local Dev Model Server sync + manual Reset State icon button
  */
@@ -20,7 +20,10 @@ import {
 } from "../models/model_manager.js";
 import { encodeWavPcm16, packPcm16Base64, unpackPcm16Base64 } from "../audio/wav_encoder.js";
 import { evaluateEnrollmentClip } from "../audio/enrollment_qa.js";
-import { getTsadDisplayLabel } from "../audio/tse_web.js";
+import { VOICE_SAMPLE_SECONDS } from "../audio/ring_buffer.js";
+import { explain, fillPage, tr } from "./text.js";
+
+fillPage();
 
 const $ = (id) => document.getElementById(id);
 const HAS_CHROME_RUNTIME = typeof globalThis.chrome !== "undefined" && !!globalThis.chrome.runtime?.sendMessage;
@@ -147,7 +150,7 @@ let pendingModel = null;
 let sandboxBusy = false;
 let engineNotice = "";
 const labModel = $("lab-model");
-const toolNames = { voice_clean: "Voice Clean", music_sep: "Music Splitter", voice_lock: "Voice Lock" };
+const toolNames = { voice_clean: tr("voiceClean"), music_sep: tr("musicSplitter"), voice_lock: tr("voiceLock") };
 
 // Static cover art only. Activity in the live graph always comes from the worklet.
 for (let i = 0; i < 28; i++) {
@@ -420,26 +423,26 @@ function renderCacheBadges() {
     const size = (cachedMap.has(id) ? 0 : entry.approxSizeMb[currentState?.deviceInfo?.shaderF16 ? "fp16" : "fp32"]) +
       (needsEncoder ? CAMPP_SPEAKER_ENCODER.approxSizeMb : 0);
     const canEnable = !needsVoice(entry) && currentState?.capturing && (!currentState.enabled || currentState.failSafe);
-    badge.textContent = active ? "Loaded" : cached ? "On device" : "≈ " + Math.ceil(size) + " MB";
+    badge.textContent = active ? tr("loaded") : cached ? tr("onDevice") : tr("aboutMb", Math.ceil(size));
     badge.className = "badge" + (active || cached ? " ok" : "");
     const name = toolNames[entry.mode];
-    btn.textContent = pendingModel === id ? "Preparing…" : active ? (canEnable ? "Turn on " + name : name + " ready")
-      : cached ? "Load " + name : "Download " + name;
+    btn.textContent = pendingModel === id ? tr("preparing") : active ? tr(canEnable ? "turnOnTool" : "toolReady", name)
+      : tr(cached ? "loadTool" : "downloadTool", name);
     btn.disabled = busy || (active && !canEnable);
   }
-  ui.tseModelBadge.textContent = currentState?.tse?.enrolled ? "Voice locked" : "16 kHz";
+  ui.tseModelBadge.textContent = currentState?.tse?.enrolled ? tr("voiceLocked") : "16 kHz";
   ui.selSeModel.disabled = busy;
   labModel.disabled = busy;
   ui.btnSandboxRun.disabled = sandboxBusy ? fileCancelled : !sandboxInput || busy;
-  ui.btnSandboxRun.textContent = sandboxBusy ? (fileCancelled ? "Cancelling…" : "Cancel") :
-    (labModel.value === loaded || cachedMap.has(labModel.value)) ? "Process file" : "Download model & process";
+  ui.btnSandboxRun.textContent = tr(sandboxBusy ? (fileCancelled ? "cancelling" : "cancel") :
+    (labModel.value === loaded || cachedMap.has(labModel.value)) ? "processFile" : "downloadAndProcess");
   ui.btnTseGrab.disabled = !currentState?.capturing || sandboxBusy;
   ui.tseModeBtns.forEach(btn => { btn.disabled = sandboxBusy; });
   ui.btnTseUpload.disabled = sandboxBusy;
-  ui.btnTseGrab.title = currentState?.capturing ? "Use the last three seconds" : "Capture a tab first";
+  ui.btnTseGrab.title = tr(currentState?.capturing ? "grabReady" : "grabFirst");
   ui.btnPower.disabled = busy || !currentState?.capturing || !loaded || needsVoice(getModelEntry(loaded));
   if (currentState?.capturing && needsVoice(getModelEntry(loaded))) {
-    $("quick-tip").textContent = "Lock a voice sample or select Clean all to start.";
+    $("quick-tip").textContent = tr("tipNeedsVoice");
   }
   for (const btn of ui.modelList.querySelectorAll("button")) btn.disabled = busy;
 }
@@ -457,19 +460,19 @@ function renderModelDrawer() {
       : `HF v1.2 · FP16 ${m.approxSizeMb.fp16} MB / FP32 ${m.approxSizeMb.fp32} MB`;
     const rtfText = "WebGPU";
     const badgeCls = loaded || cached ? "ok" : "warn";
-    const badgeLbl = loaded ? "Loaded" : cached ? "Cached" : "Available";
+    const badgeLbl = tr(loaded ? "loaded" : cached ? "cached" : "available");
 
     item.innerHTML = `
       <div class="model-item-top">
         <span class="model-item-name">${m.name}</span>
         <span class="badge ${badgeCls}">${badgeLbl}</span>
       </div>
-      <div class="model-item-meta mono">Delay ${m.algorithmicDelayMs} ms · ${rtfText} · ${sizeText}</div>
+      <div class="model-item-meta mono">${tr("delayMs", m.algorithmicDelayMs)} · ${rtfText} · ${sizeText}</div>
       <div class="model-item-btns">
-        ${!cached && hasRemote ? `<button class="btn-chip" data-act="download" data-id="${m.id}">Download</button>` : ""}
-        ${cached ? `<button class="btn-chip" data-act="activate" data-id="${m.id}">Load</button>` : ""}
-        <button class="btn-chip" data-act="import" data-id="${m.id}">Import .onnx</button>
-        ${cached ? `<button class="btn-chip" data-act="delete" data-id="${m.id}">Delete</button>` : ""}
+        ${!cached && hasRemote ? `<button class="btn-chip" data-act="download" data-id="${m.id}">${tr("download")}</button>` : ""}
+        ${cached ? `<button class="btn-chip" data-act="activate" data-id="${m.id}">${tr("load")}</button>` : ""}
+        <button class="btn-chip" data-act="import" data-id="${m.id}">${tr("importOnnx")}</button>
+        ${cached ? `<button class="btn-chip" data-act="delete" data-id="${m.id}">${tr("remove")}</button>` : ""}
       </div>
     `;
     ui.modelList.appendChild(item);
@@ -486,37 +489,36 @@ function renderOptimizerCard(info, forceShow = false) {
     precision: info.shaderF16 ? "fp16" : "fp32",
     voiceCleanModelId: "se_base_16k_b8",
     musicSepModelId: "sep_base_48k_b8",
-    summary: info.webgpu
-      ? "WebGPU ready for real-time audio enhancement and stereo music separation."
-      : "WebGPU unavailable — enable hardware acceleration for real-time models.",
   };
 
   ui.optTierBadge.textContent =
-    rec.tier === "webgpu_fp16" ? "WEBGPU FP16" : rec.tier === "webgpu_fp32" ? "WEBGPU FP32" : "CPU ONLY";
+    rec.tier === "webgpu_fp16" ? "WEBGPU FP16" : rec.tier === "webgpu_fp32" ? "WEBGPU FP32" : tr("cpuOnly");
   ui.optTierBadge.className = "badge " + (info.webgpu ? "ok" : "warn");
 
+  const yes = (v) => tr(v ? "yes" : "no");
   const pills = [
-    { txt: `WebGPU: ${info.webgpu ? "Yes" : "No"}`, cls: info.webgpu ? "hi" : "warn" },
-    { txt: `shader-f16: ${info.shaderF16 ? "Yes" : "No"}`, cls: info.shaderF16 ? "hi" : "" },
+    { txt: `WebGPU: ${yes(info.webgpu)}`, cls: info.webgpu ? "hi" : "warn" },
+    { txt: `shader-f16: ${yes(info.shaderF16)}`, cls: info.shaderF16 ? "hi" : "" },
     { txt: `CPU: ${info.hardwareConcurrency}T`, cls: "" },
-    { txt: `SAB: ${info.sharedArrayBuffer ? "Yes" : "No"}`, cls: info.sharedArrayBuffer ? "hi" : "" },
+    { txt: `SAB: ${yes(info.sharedArrayBuffer)}`, cls: info.sharedArrayBuffer ? "hi" : "" },
   ];
   ui.optHwPills.innerHTML = pills.map((p) => `<span class="hw-pill ${p.cls}">${p.txt}</span>`).join("");
-  ui.optSummary.textContent = rec.summary;
-  ui.optRecs.textContent = "Suggested preset · Base 16 kHz · " + rec.precision.toUpperCase();
+  ui.optSummary.textContent = tr(info.webgpu ? "webgpuReady" : "webgpuMissing");
+  ui.optRecs.textContent = tr("suggested", rec.precision.toUpperCase());
 }
 
 function renderDeviceInfo(info) {
   if (!info) return;
   const gpuLabel = info.webgpu
     ? `${info.adapterInfo?.vendor || "GPU"} (${info.adapterInfo?.architecture || "WebGPU"})${info.shaderF16 ? " · FP16" : " · FP32"}`
-    : "Unavailable (WASM fallback)";
+    : tr("webgpuFallback");
   ui.deviceSummary.textContent =
-    `WebGPU:       ${gpuLabel}\n` +
-    `CPU threads:  ${info.hardwareConcurrency} · SAB: ${info.sharedArrayBuffer ? "Yes" : "No"}\n` +
-    `Suggested preset: Base 16 kHz`;
+    tr("deviceFigures", gpuLabel, info.hardwareConcurrency, tr(info.sharedArrayBuffer ? "yes" : "no"));
   renderOptimizerCard(info, false);
 }
+
+/** The light only claims to see the chosen person while that person is kept. */
+const lightLabel = (modeSign) => tr(modeSign > 0.5 ? "targetActive" : "voiceActivity");
 
 function renderTseState(tse) {
   if (!tse) return;
@@ -528,8 +530,7 @@ function renderTseState(tse) {
   }
 
   // Honest TSAD LED label per Plan v2 Section 2.6
-  const label = tse.tsadLabel || getTsadDisplayLabel(modeSign);
-  ui.tseTsadLabel.textContent = label;
+  ui.tseTsadLabel.textContent = lightLabel(modeSign);
   const pct = Math.round(Math.max(0, Math.min(1, tse.tsadProb || 0)) * 100);
   ui.tseTsadPct.textContent = `${pct}%`;
   ui.tseTsadBar.style.width = `${pct}%`;
@@ -539,13 +540,12 @@ function renderTseState(tse) {
   if (qa) {
     ui.tseQaBox.classList.remove("hidden", "pass", "warn", "fail");
     ui.tseQaBox.classList.add(qa.status);
-    ui.tseClipSrc.textContent = `${tse.clipSource || "Reference Clip"} (${tse.clipSeconds || qa.metrics.totalSec}s)`;
-    ui.tseQaBadge.textContent = qa.badge;
+    ui.tseClipSrc.textContent = `${tse.clipSource || tr("clipFromTab")} (${tse.clipSeconds || qa.metrics.totalSec}s)`;
+    ui.tseQaBadge.textContent = tr("badge_" + qa.badge);
     ui.tseQaBadge.className = "badge " + (qa.status === "pass" ? "ok" : qa.status === "warn" ? "warn" : "bad");
-    ui.tseQaMsg.textContent = qa.message;
+    ui.tseQaMsg.textContent = tr(...qa.message);
     const m = qa.metrics;
-    ui.tseQaMetrics.textContent =
-      `Active ${m.activeSec}s/${m.totalSec}s · RMS ${m.rmsDb} dB · SNR ${m.snrDb} dB · Stab ${m.stabilityScore}`;
+    ui.tseQaMetrics.textContent = tr("sampleFigures", m.activeSec, m.totalSec, m.rmsDb, m.snrDb, m.stabilityScore);
   } else {
     ui.tseQaBox.classList.add("hidden");
   }
@@ -554,7 +554,7 @@ function renderTseState(tse) {
   const canLock = clipReady && qa && qa.status !== "fail" && modeSign !== 0;
   ui.btnTseAudition.disabled = !clipReady;
   ui.btnTseLock.disabled = !canLock || tse.enrolled || !!pendingModel || sandboxBusy;
-  ui.btnTseLock.textContent = tse.enrolled ? "Locked" : "Lock voice";
+  ui.btnTseLock.textContent = tr(tse.enrolled ? "locked" : "lockVoice");
   ui.btnTseClear.disabled = !clipReady && !tse.enrolled;
 }
 
@@ -565,7 +565,7 @@ function renderState(st) {
       (previous.tse.modeSign !== st.tse.modeSign || previous.tse.enrolled !== st.tse.enrolled)) {
     invalidateFileResult();
     previewInput();
-    ui.sandboxStatus.textContent = "Voice settings changed. Process the file again.";
+    ui.sandboxStatus.textContent = tr("voiceChanged");
   }
   currentState = st;
   document.body.classList.toggle("live", st.capturing);
@@ -578,7 +578,7 @@ function renderState(st) {
   }
 
   // Hydrate persisted tabTitle, sliders, mode, and preset when Side Panel reopens!
-  ui.tabTitle.textContent = st.capturing ? st.tabTitle || "Current tab" : "Tab audio";
+  ui.tabTitle.textContent = st.capturing ? st.tabTitle || tr("currentTab") : tr("tabAudio");
   ui.tabTitle.title = ui.tabTitle.textContent;
   if (!initialHydrated) {
     initialHydrated = true;
@@ -615,17 +615,15 @@ function renderState(st) {
   const isOn = st.capturing && st.enabled && !!st.modelLoaded && !st.failSafe;
   ui.consoleCard.classList.toggle("on", isOn);
   ui.btnPower.setAttribute("aria-checked", String(isOn));
-  ui.powerLabel.textContent = st.loadingModel ? "LOAD" : isOn ? "ON" : "OFF";
+  ui.powerLabel.textContent = tr(st.loadingModel ? "loadShort" : isOn ? "on" : "off");
 
   ui.btnCapture.classList.toggle("hidden", st.capturing);
   ui.btnStop.classList.toggle("hidden", !st.capturing);
-  const activeTool = toolNames[getModelEntry(st.modelLoaded?.id)?.mode] || "Audio";
-  ui.captureBadge.textContent = st.replaying ? "Replay · " + ({proc:"Processed",orig:"Original",enroll:"Speaker sample"})[st.replaying]
-    : !st.capturing ? "Ready to capture" : isOn ? "Live · " + activeTool : "Live · Original";
-  $("quick-tip").textContent = !st.capturing ? "Play audio in a tab, then capture it here."
-    : st.failSafe ? "Original audio restored. Check performance below."
-    : !st.modelLoaded ? "Load a model below to start processing."
-    : isOn ? "Switch off to hear the original tab." : "Switch on to use " + activeTool + ".";
+  const activeTool = toolNames[getModelEntry(st.modelLoaded?.id)?.mode] || tr("audio");
+  ui.captureBadge.textContent = st.replaying ? tr("replayOf", tr({ proc: "processed", orig: "original", enroll: "speakerSample" }[st.replaying]))
+    : !st.capturing ? tr("readyToCapture") : isOn ? tr("liveTool", activeTool) : tr("liveOriginal");
+  $("quick-tip").textContent = tr(!st.capturing ? "tipCapture" : st.failSafe ? "tipFailSafe" : !st.modelLoaded ? "tipLoadModel"
+    : isOn ? "tipSwitchOff" : "tipSwitchOn", activeTool);
   ui.btnReplayOrig.setAttribute("aria-pressed", String(st.replaying === "orig"));
   ui.btnReplayProc.setAttribute("aria-pressed", String(st.replaying === "proc"));
   if (!isOn || st.replaying) releaseCompare();
@@ -667,12 +665,12 @@ function renderState(st) {
   ui.telRtf.className =
     "tel-v mono " + (!t.rtf ? "" : t.rtf <= 0.65 ? "good" : t.rtf <= 0.85 ? "warn" : "bad");
 
-  const warning = st.lastError || (t.overloadWarning ? "High processing load. Try a lighter model." : "");
+  const warning = explain(st.lastError) || (t.overloadWarning ? tr("highLoad") : "");
   const cpu = (st.modelLoaded?.provider || t.provider) === "wasm";
   const needsGpuHelp = desktopLinux && (st.modelLoaded ? cpu : st.deviceInfo?.webgpu === false);
   $("gpu-help").hidden = !needsGpuHelp;
   $("open-gpu-help").hidden = !(needsGpuHelp && cpu &&
-    (t.overloadWarning || st.lastError?.startsWith("Device overloaded")));
+    (t.overloadWarning || st.lastError?.includes("errorOverloaded")));
   if (warning !== engineNotice && !pendingModel) {
     if (warning || ui.alertBox.textContent === engineNotice) showAlert(warning);
     engineNotice = warning;
@@ -717,27 +715,27 @@ async function downloadCatalogModel(modelId) {
   if (!url) throw new Error(`No remote Hugging Face URL configured for ${modelId}`);
 
   if (!cachedMap.has(modelId)) {
-    showAlert(`Downloading ${entry.shortName} (${prec.toUpperCase()}) from Hugging Face...`);
+    showAlert(tr("downloading", `${entry.shortName} (${prec.toUpperCase()})`));
     await downloadAndCacheModel(modelId, url, {
       expectedSha256,
       precision: prec,
       onProgress: ({ loaded, total, pct }) => {
         const mb = (loaded / 1048576).toFixed(1);
         const totMb = total > 0 ? ` / ${(total / 1048576).toFixed(1)} MB` : " MB";
-        showAlert(`Downloading ${entry.shortName} (${prec.toUpperCase()}): ${pct}% (${mb}${totMb})...`);
+        showAlert(tr("downloadingShare", `${entry.shortName} (${prec.toUpperCase()})`, pct, mb + totMb));
       },
     });
   }
 
   if (entry.requiresSpeakerEncoder && !cachedMap.has(CAMPP_SPEAKER_ENCODER.id)) {
-    showAlert(`Downloading ${CAMPP_SPEAKER_ENCODER.name} (~${CAMPP_SPEAKER_ENCODER.approxSizeMb} MB)...`);
+    showAlert(tr("downloading", CAMPP_SPEAKER_ENCODER.name));
     await downloadAndCacheModel(CAMPP_SPEAKER_ENCODER.id, CAMPP_SPEAKER_ENCODER.url, {
       expectedSha256: CAMPP_SPEAKER_ENCODER.sha256,
       precision: "fp32",
       onProgress: ({ loaded, total, pct }) => {
         const mb = (loaded / 1048576).toFixed(1);
         const totMb = total > 0 ? ` / ${(total / 1048576).toFixed(1)} MB` : " MB";
-        showAlert(`Downloading CAM++ Speaker Encoder: ${pct}% (${mb}${totMb})...`);
+        showAlert(tr("downloadingShare", "CAM++", pct, mb + totMb));
       },
     });
   }
@@ -762,21 +760,21 @@ async function activateModel(modelId, forFile = false) {
         }
         await downloadCatalogModel(modelId);
       }
-      showAlert("Loading " + entry.shortName + "…");
+      showAlert(tr("loadingModel", entry.shortName));
       const loaded = await offscreenRpc({ type: "load_model", modelId });
-      if (!loaded?.ok) throw Error(loaded?.error || "Model could not be loaded.");
+      if (!loaded?.ok) throw Error(loaded?.error || tr("couldNotLoad"));
       renderState(loaded.state);
     }
     const enabled = !forFile && !!currentState?.capturing &&
       (entry.kind !== "tse" || currentState.tse?.enrolled || currentState.tse?.modeSign === 0);
     const resp = await offscreenRpc({ type: "set_params", mode: entry.mode, enabled, resetFailSafe: true });
-    if (!resp?.ok) throw Error(resp?.error || "Could not change audio settings.");
+    if (!resp?.ok) throw Error(resp?.error || tr("couldNotSet"));
     if (entry.kind === "se") ui.selSeModel.value = modelId;
     renderState(resp.state);
     showAlert("");
     return true;
   } catch (err) {
-    showAlert("Could not prepare " + entry.shortName + ". " + (err.message || err));
+    showAlert(tr("couldNotPrepare", entry.shortName, explain(err)));
     return false;
   } finally {
     pendingModel = null;
@@ -788,6 +786,7 @@ async function activateModel(modelId, forFile = false) {
 // --- Local file helpers ---
 const MAX_FILE_SECONDS = 600; // about 700 MB of memory for a stereo song with both stems
 const MAX_DECODE_SECONDS = 1800;
+const MAX_FILE_BYTES = 2 ** 30; // a video has to fit in memory before Chrome can take the sound out of it
 const SEGMENT_SECONDS = 5; // short enough for steady progress and a quick Cancel
 
 function clock(seconds) {
@@ -795,17 +794,26 @@ function clock(seconds) {
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
 
-/** Length from the file header, or NaN when Chrome cannot tell without decoding. */
+/** Length of a sound or video file without decoding it, or NaN when Chrome cannot tell. */
 function readDuration(file) {
   return new Promise((resolve) => {
     const probe = new Audio();
     const url = URL.createObjectURL(file);
     const done = (value) => {
+      clearTimeout(timer);
+      probe.onloadedmetadata = probe.ondurationchange = probe.onerror = null;
+      probe.removeAttribute("src");
       URL.revokeObjectURL(url);
       resolve(value);
     };
+    const timer = setTimeout(() => done(NaN), 10000);
     probe.preload = "metadata";
-    probe.onloadedmetadata = () => done(probe.duration);
+    probe.onloadedmetadata = () => {
+      if (Number.isFinite(probe.duration)) return done(probe.duration);
+      // Recordings made in a browser do not state their length. Jumping past the end makes Chrome find it.
+      probe.ondurationchange = () => { if (Number.isFinite(probe.duration)) done(probe.duration); };
+      probe.currentTime = 1e9;
+    };
     probe.onerror = () => done(NaN);
     probe.src = url;
   });
@@ -847,7 +855,7 @@ async function decodeAudioFile(file, maxSeconds) {
 async function processFile(input, onProgress) {
   const call = async (payload) => {
     const resp = await offscreenRpc(payload);
-    if (!resp?.ok) throw new Error(resp?.error || "Processing failed");
+    if (!resp?.ok) throw new Error(resp?.error || tr("processingFailed"));
     return resp.data;
   };
   const left = input.buffer.getChannelData(0);
@@ -917,8 +925,7 @@ function stopSandboxPlayback(reset = true) {
   sandboxGainA = null;
   sandboxGainB = null;
   sandboxPlaying = false;
-  ui.btnSandboxPlay.textContent = "Play";
-
+  ui.btnSandboxPlay.textContent = tr("play");
 }
 
 function updateSandboxGains(initial = false) {
@@ -986,7 +993,7 @@ async function startSandboxPlayback() {
   const when = sandboxAudioCtx.currentTime;
   sandboxPlayStart = when - offset;
   sandboxPlaying = true;
-  ui.btnSandboxPlay.textContent = "Pause";
+  ui.btnSandboxPlay.textContent = tr("pause");
 
   sandboxSrcA.onended = () => {
     if (sandboxPlaying) stopSandboxPlayback();
@@ -1033,14 +1040,14 @@ function renderSandboxControls() {
   }
   const modes = isSep
     ? [
-        { id: "karaoke", label: "Karaoke" },
-        { id: "acapella", label: "Vocals" },
-        { id: "mix", label: "Mix" },
-        { id: "original", label: "Original" },
+        { id: "karaoke", label: tr("karaoke") },
+        { id: "acapella", label: tr("vocals") },
+        { id: "mix", label: tr("mix") },
+        { id: "original", label: tr("original") },
       ]
     : [
-        { id: "clean", label: "Processed" },
-        { id: "original", label: "Original" },
+        { id: "clean", label: tr("processed") },
+        { id: "original", label: tr("original") },
       ];
   if (!modes.some((m) => m.id === sandboxListenMode)) sandboxListenMode = modes[0].id;
 
@@ -1052,10 +1059,10 @@ function renderSandboxControls() {
     .join("");
 
   ui.sandboxExportBtns.innerHTML = isSep
-    ? `<button class="btn-chip accent" data-sb-exp="mix">Mix WAV</button>
-       <button class="btn-chip" data-sb-exp="vocals">Vocals WAV</button>
-       <button class="btn-chip" data-sb-exp="accomp">Music WAV</button>`
-    : `<button class="btn-chip accent" data-sb-exp="clean">Download WAV</button>`;
+    ? `<button class="btn-chip accent" data-sb-exp="mix">${tr("saveMix")}</button>
+       <button class="btn-chip" data-sb-exp="vocals">${tr("saveVocals")}</button>
+       <button class="btn-chip" data-sb-exp="accomp">${tr("saveMusic")}</button>`
+    : `<button class="btn-chip accent" data-sb-exp="clean">${tr("saveWav")}</button>`;
 }
 
 // --- Event Wiring ---
@@ -1104,8 +1111,8 @@ ui.btnCapture.addEventListener("click", async () => {
   ui.btnCapture.disabled = false;
   if (!resp?.ok) {
     showAlert(resp?.error?.includes("has not been invoked")
-      ? "Click the HarmoChrono toolbar icon on the tab you want to capture, then try again."
-      : resp?.error || "Could not capture active tab.");
+      ? tr("clickToolbar")
+      : explain(resp?.error) || tr("couldNotCapture"));
     return;
   }
   if (resp.tabTitle) ui.tabTitle.textContent = resp.tabTitle;
@@ -1115,7 +1122,7 @@ ui.btnCapture.addEventListener("click", async () => {
 ui.btnStop.addEventListener("click", async () => {
   releaseCompare();
   const resp = await bgRpc({ type: "stop_capture" });
-  showAlert(resp?.ok ? "" : resp?.error || "Could not stop capture.");
+  showAlert(resp?.ok ? "" : explain(resp?.error) || tr("couldNotStop"));
   if (resp?.state) renderState(resp.state);
 });
 
@@ -1183,9 +1190,9 @@ ui.rngMusic.addEventListener("input", () => {
 // --- Phase P3 Voice Lock Enrollment & Controls ---
 ui.btnTseGrab.addEventListener("click", async () => {
   showAlert("");
-  const resp = await offscreenRpc({ type: "tse_grab_3s" });
+  const resp = await offscreenRpc({ type: "tse_grab_sample" });
   if (!resp?.ok) {
-    showAlert(resp?.error || "Could not grab last 3s from tab.");
+    showAlert(explain(resp?.error) || tr("couldNotSample"));
     return;
   }
   renderState(resp.state);
@@ -1199,18 +1206,18 @@ ui.fileTseClip.addEventListener("change", async () => {
   if (!file) return;
   try {
     showAlert("");
-    const dec = await decodeAudioFile(file, 5.0);
+    const dec = await decodeAudioFile(file, VOICE_SAMPLE_SECONDS);
     // Run local QA immediately & forward to offscreen volatile RAM
 
     if (HAS_CHROME_RUNTIME) {
       const resp = await offscreenRpc({
         type: "tse_set_clip",
         sampleRate: dec.sampleRate,
-        source: `File: ${file.name}`,
+        source: file.name,
         left_b64: packPcm16Base64(dec.left),
         right_b64: packPcm16Base64(dec.right),
       });
-      if (!resp?.ok) throw Error(resp?.error || "Could not prepare this voice sample.");
+      if (!resp?.ok) throw Error(resp?.error || tr("couldNotUseSample"));
       renderState(resp.state);
       return;
     }
@@ -1219,7 +1226,7 @@ ui.fileTseClip.addEventListener("change", async () => {
     renderTseState({
       modeSign: localTseMode,
       clipReady: true,
-      clipSource: `File: ${file.name}`,
+      clipSource: file.name,
       clipSeconds: dec.duration,
       qa: localTseQa,
       enrolled: false,
@@ -1227,14 +1234,14 @@ ui.fileTseClip.addEventListener("change", async () => {
       tsadActive: false,
     });
   } catch (err) {
-    showAlert(`Could not decode clip: ${err.message || err}`);
+    showAlert(tr("couldNotOpenSample", explain(err)));
   }
 });
 
 ui.btnTseAudition.addEventListener("click", async () => {
   if (HAS_CHROME_RUNTIME) {
     const resp = await offscreenRpc({ type: "tse_audition_clip" });
-    if (!resp?.ok) showAlert(resp?.error || "Could not audition reference clip.");
+    if (!resp?.ok) showAlert(explain(resp?.error) || tr("couldNotListen"));
     else if (resp.state) renderState(resp.state);
   } else if (localTseClip) {
     const ctx = new AudioContext({ sampleRate: localTseClip.sampleRate });
@@ -1253,9 +1260,12 @@ ui.btnTseLock.addEventListener("click", async () => {
   showAlert("");
   if (HAS_CHROME_RUNTIME) {
     if (!currentState?.tse?.modelLoaded && !await activateModel("tse_base_16k_b8")) return;
+    ui.btnTseLock.disabled = true;
+    ui.btnTseLock.textContent = tr("locking");
     const resp = await offscreenRpc({ type: "tse_lock_voice", modeSign: currentState?.tse?.modeSign ?? localTseMode });
     if (!resp?.ok) {
-      showAlert(resp?.error || "Could not lock voiceprint.");
+      renderTseState(currentState?.tse);
+      showAlert(explain(resp?.error) || tr("couldNotLock"));
       return;
     }
     renderState(resp.state);
@@ -1283,14 +1293,14 @@ async function clearVoiceprintAction() {
 ui.btnTseClear.addEventListener("click", clearVoiceprintAction);
 ui.btnClearVoiceDrawer.addEventListener("click", async () => {
   await clearVoiceprintAction();
-  showAlert("Volatile voiceprint data cleared from RAM.");
+  showAlert(tr("voiceCleared"));
 });
 
 ui.tseModeBtns.forEach((btn) => {
   btn.addEventListener("click", async () => {
     const modeSign = Number(btn.dataset.tseMode);
     localTseMode = modeSign;
-    ui.tseTsadLabel.textContent = getTsadDisplayLabel(modeSign);
+    ui.tseTsadLabel.textContent = lightLabel(modeSign);
     if (HAS_CHROME_RUNTIME) {
       const resp = await offscreenRpc({ type: "tse_set_mode", modeSign });
       if (resp?.state) renderState(resp.state);
@@ -1298,7 +1308,6 @@ ui.tseModeBtns.forEach((btn) => {
       renderTseState({
         ...(currentState?.tse || {}),
         modeSign,
-        tsadLabel: getTsadDisplayLabel(modeSign),
       });
     }
   });
@@ -1358,6 +1367,12 @@ labModel.addEventListener("change", () => {
   renderCacheBadges();
 });
 
+function refuseFile(...message) {
+  ui.sandboxFileName.textContent = tr("chooseAnother");
+  ui.sandboxFileMeta.textContent = tr("fileTypes");
+  ui.sandboxStatus.textContent = tr(...message);
+}
+
 async function handleSandboxFile(file) {
   if (!file || sandboxBusy) return;
   const revision = ++decodeRevision;
@@ -1365,28 +1380,22 @@ async function handleSandboxFile(file) {
   sandboxInput = null;
   renderCacheBadges();
   ui.sandboxStatus.classList.remove("hidden");
-  ui.sandboxStatus.textContent = "Opening audio…";
+  ui.sandboxStatus.textContent = tr("openingFile");
+  if (file.size > MAX_FILE_BYTES) return refuseFile("fileTooBig", MAX_FILE_BYTES / 2 ** 30);
   try {
     const seconds = await readDuration(file);
     if (revision !== decodeRevision) return;
-    if (seconds > MAX_DECODE_SECONDS) {
-      ui.sandboxFileName.textContent = "Choose another file";
-      ui.sandboxFileMeta.textContent = "WAV, MP3 or FLAC";
-      ui.sandboxStatus.textContent = `That recording is ${Math.round(seconds / 60)} min long. Choose one under ${MAX_DECODE_SECONDS / 60} min, or use the harmochrono command line for longer files.`;
-      return;
-    }
+    if (seconds > MAX_DECODE_SECONDS) return refuseFile("fileTooLong", Math.round(seconds / 60), MAX_DECODE_SECONDS / 60);
     const dec = await decodeAudioFile(file, MAX_FILE_SECONDS);
     if (revision !== decodeRevision) return;
     sandboxInput = dec;
     previewInput();
     ui.sandboxFileName.textContent = dec.name;
-    ui.sandboxFileMeta.textContent = `${clock(dec.duration)} · ${dec.sampleRate / 1000} kHz · ${dec.channels}ch${dec.truncated ? ` (first ${MAX_FILE_SECONDS / 60} min)` : ""}`;
+    ui.sandboxFileMeta.textContent = `${clock(dec.duration)} · ${dec.sampleRate / 1000} kHz · ${dec.channels}ch${dec.truncated ? ` (${tr("firstMinutes", MAX_FILE_SECONDS / 60)})` : ""}`;
     ui.sandboxStatus.textContent = "";
   } catch {
     if (revision !== decodeRevision) return;
-    ui.sandboxFileName.textContent = "Choose another file";
-    ui.sandboxFileMeta.textContent = "WAV, MP3 or FLAC";
-    ui.sandboxStatus.textContent = "Could not read that audio file. Try another recording.";
+    refuseFile(file.type.startsWith("video/") ? "videoSilent" : "fileUnreadable");
   }
   renderCacheBadges();
 }
@@ -1424,11 +1433,11 @@ ui.btnSandboxRun.addEventListener("click", async () => {
   if (!sandboxInput) return;
   const id = labModel.value;
   if (currentState?.capturing && currentState.modelLoaded?.id !== id) {
-    showAlert("Stop capture before switching models for a file, or choose the active tab model.");
+    showAlert(tr("stopBeforeSwitch"));
     return;
   }
   if (getModelEntry(id)?.kind === "tse" && currentState?.tse?.modeSign !== 0 && !currentState?.tse?.enrolled) {
-    showAlert("Select Lock and set a speaker sample first, or choose Clean all.");
+    showAlert(tr("sampleFirst"));
     return;
   }
   sandboxBusy = true;
@@ -1437,31 +1446,32 @@ ui.btnSandboxRun.addEventListener("click", async () => {
   invalidateFileResult();
   renderCacheBadges();
   ui.sandboxStatus.classList.remove("hidden");
-  ui.sandboxStatus.textContent = "Preparing model…";
+  ui.sandboxStatus.textContent = tr("preparingModel");
   try {
     if (currentState?.modelLoaded?.id !== id && !await activateModel(id, true)) {
-      ui.sandboxStatus.textContent = "Model unavailable. Check Settings and retry.";
+      ui.sandboxStatus.textContent = tr("modelUnavailable");
       return;
     }
     const total = clock(sandboxInput.duration);
     const showProgress = (seconds) => {
-      ui.sandboxStatus.textContent = `Processed ${clock(seconds)} of ${total}`;
+      ui.sandboxStatus.textContent = tr("processedOf", clock(seconds), total);
     };
     showProgress(0);
     const d = fileCancelled ? null : await processFile(sandboxInput, showProgress);
     if (!d) {
-      ui.sandboxStatus.textContent = "Cancelled.";
+      ui.sandboxStatus.textContent = tr("cancelled");
       return;
     }
-    if (d.modelId !== id) throw Error("The active model changed. Process the file again.");
+    if (d.modelId !== id) throw Error(tr("modelChanged"));
     sandboxResult = { kind: d.kind, modelId: d.modelId, sampleRate: d.sampleRate, a: d.a, b: d.b };
     sandboxListenMode = d.kind === "sep" ? "karaoke" : "clean";
     const seconds = d.stepMs / 1000;
     const compNote = d.kind === "sep" ? ` · compErr ${d.maxComplementErr.toExponential(1)}` : "";
-    ui.sandboxStatus.textContent = `Done: ${clock(d.a.duration)} in ${seconds.toFixed(1)}s · RTF ${(seconds / d.a.duration).toFixed(3)}x (${d.provider.toUpperCase()} ${d.precision.toUpperCase()}${compNote})`;
+    ui.sandboxStatus.textContent = tr("doneIn", clock(d.a.duration), seconds.toFixed(1), (seconds / d.a.duration).toFixed(3),
+      `${d.provider.toUpperCase()} ${d.precision.toUpperCase()}${compNote}`);
     renderSandboxControls();
   } catch (err) {
-    ui.sandboxStatus.textContent = `Error: ${err.message || err}`;
+    ui.sandboxStatus.textContent = tr("errorLine", explain(err));
   } finally {
     if (!sandboxResult) previewInput();
     sandboxBusy = false;
@@ -1531,7 +1541,7 @@ ui.sandboxExportBtns.addEventListener("click", (e) => {
 // --- Hold to Compare (mouse + touch + Spacebar) ---
 function setCompare(holding) {
   ui.btnCompare.classList.toggle("holding", holding);
-  ui.btnCompare.textContent = holding ? "Playing original" : "Hold to hear original";
+  ui.btnCompare.textContent = tr(holding ? "playingOriginal" : "holdOriginal");
   offscreenRpc({ type: "set_params", compareOriginal: holding });
 }
 
@@ -1596,12 +1606,12 @@ $("copy-gpu-command").addEventListener("click", async ({ currentTarget: button }
   const code = $("gpu-command");
   try {
     await navigator.clipboard.writeText(code.textContent);
-    button.textContent = "Copied";
+    button.textContent = tr("copied");
   } catch {
     window.getSelection().selectAllChildren(code);
-    button.textContent = "Press Ctrl+C";
+    button.textContent = tr("pressCtrlC");
   }
-  setTimeout(() => { button.textContent = "Copy command"; }, 1800);
+  setTimeout(() => { button.textContent = tr("copyCommand"); }, 1800);
 });
 
 // Only show the local loopback dev-server loader in unpacked development builds (auto-hidden on Chrome Web Store).
@@ -1675,7 +1685,7 @@ ui.fileImport.addEventListener("change", async () => {
   const targetId = pendingImportModelId;
   pendingImportModelId = null;
   try {
-    showAlert(`Importing ${file.name} (${(file.size / 1048576).toFixed(1)} MB) + verifying SHA-256...`);
+    showAlert(tr("importing", file.name, (file.size / 1048576).toFixed(1)));
     const buf = await file.arrayBuffer();
     const precision = /fp16/i.test(file.name) ? "fp16" : /int8/i.test(file.name) ? "int8" : "fp32";
     await putCachedModel(targetId, buf, { fileName: file.name, precision });
@@ -1683,23 +1693,24 @@ ui.fileImport.addEventListener("change", async () => {
     showAlert("");
     await activateModel(targetId);
   } catch (err) {
-    showAlert(`Import failed: ${err.message || err}`);
+    showAlert(tr("importFailed", explain(err)));
   }
 });
 
 ui.btnMicroBench.addEventListener("click", async () => {
   if (!currentState?.modelLoaded) {
-    showAlert("Load a model first to benchmark live RTF on your hardware.");
+    showAlert(tr("benchFirst"));
     return;
   }
   ui.benchOutput.classList.remove("hidden");
-  ui.benchOutput.textContent = "Running live 14-block real-time benchmark on your device...";
+  ui.benchOutput.textContent = tr("benchRunning");
   const resp = await offscreenRpc({ type: "micro_bench", nBlocks: 14 });
   if (!resp?.ok) {
-    ui.benchOutput.textContent = `Benchmark error: ${resp?.error}`;
+    ui.benchOutput.textContent = tr("benchError", explain(resp?.error));
     return;
   }
   const d = resp.data;
+  // Not translated: people paste these lines into bug reports.
   ui.benchOutput.textContent =
     `Model:    ${d.modelId} (${d.provider.toUpperCase()} ${d.precision.toUpperCase()})\n` +
     `Delay:    ${d.algorithmicDelayMs} ms (Block-${d.blockFrames})\n` +
@@ -1711,7 +1722,7 @@ ui.btnMicroBench.addEventListener("click", async () => {
 ui.btnClearCache.addEventListener("click", async () => {
   await clearAllCachedModels();
   await refreshCacheList();
-  showAlert("All cached ONNX model weights deleted from IndexedDB.");
+  showAlert(tr("cacheCleared"));
 });
 
 if (HAS_CHROME_RUNTIME && chrome.runtime.onMessage) {
@@ -1734,10 +1745,10 @@ if (HAS_CHROME_RUNTIME && chrome.runtime.onMessage) {
       const resp = await offscreenRpc({ type: "get_state" });
       if (resp?.ok && resp.state) renderState(resp.state);
     } catch (err) {
-      showAlert(`Engine init note: ${err.message || err}`);
+      showAlert(tr("startNote", explain(err)));
     }
   } else {
     // Graceful standalone UI check mode (no console error when opened directly in E2E)
-    renderTseState({ modeSign: 1.0, tsadLabel: "Target Speaker Active", tsadProb: 0, tsadActive: false });
+    renderTseState({ modeSign: 1.0, tsadProb: 0, tsadActive: false });
   }
 })();

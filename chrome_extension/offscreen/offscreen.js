@@ -7,14 +7,16 @@
  *   - Silent 0.0-gain keepalive oscillator while capturing to protect against MV3
  *     Offscreen `AUDIO_PLAYBACK` 30-second silence teardown during paused videos
  *   - Dedicated Inference Worker (`workers/inference_worker.js`) bridged directly to AudioWorklet via MessageChannel
- *   - Volatile RAM-only 5-second A/B Replay playback + Voice Lock 3s Enrollment QA & Audition
+ *   - Volatile RAM-only 5-second A/B Replay playback + Voice Lock enrollment (up to 10 s) with QA & Audition
  *   - Local file jobs, received in segments (strictly for user-selected local files)
  *   - Automatic Fail-Safe Passthrough + sleep/resume AudioContext recovery
  */
 
 import { getModelEntry } from "../models/model_registry.js";
+import { userError } from "../models/user_error.js";
 import { evaluateEnrollmentClip } from "../audio/enrollment_qa.js";
-import { TSE_EMB_DIM, getTsadDisplayLabel, normalizeModeSign } from "../audio/tse_web.js";
+import { VOICE_SAMPLE_SECONDS } from "../audio/ring_buffer.js";
+import { SAME_VOICE, TSE_EMB_DIM, getTsadDisplayLabel, normalizeModeSign } from "../audio/tse_web.js";
 import { packPcm16Base64, unpackPcm16Base64 } from "../audio/wav_encoder.js";
 
 let worker = null;
@@ -41,12 +43,10 @@ let fileJob = null; // { timer, ctx }
 // Volatile RAM-only Voice Lock enrollment clip (never persisted to disk/storage; zeroed on clear/stop)
 let volatileEnrollClip = null; // { left: Float32Array, right: Float32Array, sampleRate: number, source: string }
 
-const DEFAULT_TAB_TITLE = "Open YouTube, podcast, or meeting tab";
-
 const engineState = {
   capturing: false,
   tabId: null,
-  tabTitle: DEFAULT_TAB_TITLE,
+  tabTitle: "",
   tabUrl: "",
   enabled: false,
   mode: "voice_clean",
@@ -198,21 +198,21 @@ function ensureWorker() {
     }
     if (msg.type === "worker_overload") {
       engineState.failSafe = true;
-      engineState.lastError = `Device overloaded (RTF ${msg.rtf}x) — safely bypassed to original audio.`;
+      engineState.lastError = userError("errorOverloaded", msg.rtf).message;
       if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
       broadcastState();
       return;
     }
     if (msg.type === "worker_error") {
       engineState.failSafe = true;
-      engineState.lastError = `Inference error (${msg.error}) — safely bypassed to original audio.`;
+      engineState.lastError = userError("errorInference", msg.error).message;
       if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
       broadcastState();
     }
   };
   worker.onerror = (err) => {
     engineState.failSafe = true;
-    engineState.lastError = `Worker crashed (${err.message || "unknown"}) — safely bypassed to original audio.`;
+    engineState.lastError = userError("errorWorker", err.message || "unknown").message;
     if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
     worker = null;
     broadcastState();
@@ -310,7 +310,7 @@ async function startCapture({ streamId, tabId, tabTitle = "", tabUrl = "" }) {
   await attachBridgeChannel();
   engineState.capturing = true;
   engineState.tabId = tabId;
-  engineState.tabTitle = tabTitle || "Active Tab";
+  engineState.tabTitle = tabTitle || "";
   engineState.tabUrl = tabUrl || "";
 
   pushWorkletParams();
@@ -360,7 +360,7 @@ async function stopCapture() {
   engineState.compareOriginal = false;
   engineState.capturing = false;
   engineState.tabId = null;
-  engineState.tabTitle = DEFAULT_TAB_TITLE;
+  engineState.tabTitle = "";
   engineState.tabUrl = "";
   engineState.enabled = false;
   engineState.replaying = null;
@@ -514,13 +514,13 @@ async function playAudioSnapshot(which, sampleRate, left, right) {
   src.start();
 }
 
-async function grabEnrollSnapshot(seconds = 3.0) {
-  if (!workletNode) throw new Error("Capture a tab first to grab the last 3 seconds.");
+async function grabEnrollSnapshot() {
+  if (!workletNode) throw userError("errorCaptureFirst");
   const reqId = `enr_${reqCounter++}`;
   const snap = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pendingEnrollSnaps.delete(reqId);
-      reject(new Error("Timed out grabbing enrollment audio from Worklet."));
+      reject(userError("errorSampleTimeout"));
     }, 3000);
     pendingEnrollSnaps.set(reqId, {
       resolve: (d) => {
@@ -532,15 +532,15 @@ async function grabEnrollSnapshot(seconds = 3.0) {
       type: "snapshot_replay",
       which: "orig",
       purpose: "enroll",
-      seconds,
+      seconds: VOICE_SAMPLE_SECONDS,
       reqId,
     });
   });
 
   if (!snap.left || snap.left.length === 0) {
-    throw new Error("Replay buffer is empty. Let the tab play for at least 2–3 seconds first.");
+    throw userError("errorNothingRecorded");
   }
-  return setEnrollClip(snap.left, snap.right, snap.sampleRate, "Grabbed 3s (Live Tab)");
+  return setEnrollClip(snap.left, snap.right, snap.sampleRate, "");
 }
 
 async function setEnrollClip(left, right, sampleRate, sourceLabel) {
@@ -687,7 +687,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           break;
 
         case "replay_last":
-          if (!workletNode) throw new Error("Capture is not running.");
+          if (!workletNode) throw userError("errorNotCapturing");
           workletNode.port.postMessage({ type: "snapshot_replay", which: msg.which || "proc", seconds: 5.0 });
           sendResponse({ ok: true });
           break;
@@ -703,8 +703,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           break;
 
         // --- Phase P3 Voice Lock Enrollment & Control ---
-        case "tse_grab_3s": {
-          const qa = await grabEnrollSnapshot(3.0);
+        case "tse_grab_sample": {
+          const qa = await grabEnrollSnapshot();
           sendResponse({ ok: true, qa, state: engineState });
           break;
         }
@@ -716,22 +716,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             : msg.right
               ? new Float32Array(msg.right)
               : new Float32Array(left);
-          const qa = await setEnrollClip(left, right, msg.sampleRate || 16000, msg.source || "Uploaded Clip");
+          const qa = await setEnrollClip(left, right, msg.sampleRate || 16000, msg.source || "");
           sendResponse({ ok: true, qa, state: engineState });
           break;
         }
 
         case "tse_audition_clip": {
-          if (!volatileEnrollClip) throw new Error("No 3-second reference clip loaded yet.");
+          if (!volatileEnrollClip) throw userError("errorNoSample");
           await playAudioSnapshot("enroll", volatileEnrollClip.sampleRate, volatileEnrollClip.left, volatileEnrollClip.right);
           sendResponse({ ok: true, state: engineState });
           break;
         }
 
         case "tse_lock_voice": {
-          if (!volatileEnrollClip) throw new Error("Grab or upload a 3-second speech clip first.");
+          if (!volatileEnrollClip) throw userError("errorNoSample");
           if (engineState.tse.qa?.status === "fail") {
-            throw new Error(`Enrollment QA failed (${engineState.tse.qa.badge}). Grab a cleaner clip before locking.`);
+            throw userError("errorSampleRejected");
           }
           const modeSign = normalizeModeSign(msg.modeSign ?? engineState.tse.modeSign);
           const reference = volatileEnrollClip;
@@ -749,11 +749,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           );
           if (reference !== volatileEnrollClip) {
             await workerRpc({ type: "clear_tse_voiceprint" });
-            throw new Error("The speaker sample changed. Lock the current sample again.");
+            throw userError("errorSampleChanged");
           }
           engineState.tse.modeSign = r.modeSign;
           engineState.tse.tsadLabel = r.tsadLabel;
           engineState.tse.enrolled = true;
+          if (r.likeness < SAME_VOICE) {
+            engineState.tse.qa = {
+              ...engineState.tse.qa,
+              status: "warn",
+              badge: "TWO_VOICES",
+              badges: ["TWO_VOICES"],
+              message: ["qaTwoVoices"],
+            };
+          }
           broadcastState();
           sendResponse({ ok: true, state: engineState });
           break;
@@ -782,7 +791,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
         // --- Local files chosen by the user, one segment per message ---
         case "file_begin": {
-          if (!engineState.modelLoaded) throw new Error("Load a model before processing a file.");
+          if (!engineState.modelLoaded) throw userError("errorLoadFirst");
           beginFileJob();
           try {
             const data = await workerRpc({ type: "file_begin", sampleRate: msg.sampleRate });
@@ -796,7 +805,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         }
 
         case "file_push": {
-          if (!fileJob) throw new Error("Processing was interrupted. Process the file again.");
+          if (!fileJob) throw userError("errorInterrupted");
           const job = fileJob;
           clearTimeout(job.timer);
           try {

@@ -1,6 +1,6 @@
 # HarmoChrono Studio — Chrome Web Store Submission Sheet
 
-> Ready-to-paste copy and checklist for the Chrome Web Store Developer Dashboard (**Package:** `dist/harmochrono-studio-v1.2.0.zip`).
+> Ready-to-paste copy and checklist for the Chrome Web Store Developer Dashboard (**Package:** `dist/harmochrono-studio-v1.2.1.zip`).
 >
 > **Important pre-submit check:** Push the latest `chrome_extension/PRIVACY.md` to GitHub `main` **before** clicking *Submit for review*, so the public Privacy Policy URL matches the narrowed `host_permissions` in `manifest.json`.
 
@@ -8,7 +8,7 @@
 
 ## 1. Upload Package
 
-- **ZIP file:** `chrome_extension/dist/harmochrono-studio-v1.2.0.zip` (`~5.10 MB`, Manifest V3, all `onnxruntime-web` JS/WASM/Worker files bundled locally)
+- **ZIP file:** `chrome_extension/dist/harmochrono-studio-v1.2.1.zip` (`~5.10 MB`, Manifest V3, all `onnxruntime-web` JS/WASM/Worker files bundled locally)
 
 ---
 
@@ -30,15 +30,15 @@ Remove vocals or background music, clean noisy audio, or keep one voice. Works i
 
 **Detailed description**
 ```text
-Take the vocals out of a song, take the music out of a video, clean up a noisy recording, or keep just one person's voice. HarmoChrono Studio works on the sound of any tab while you listen, and on your own audio files. Everything runs on your computer. Nothing is uploaded and there is no account.
+Take the vocals out of a song, take the music out of a video, clean up a noisy recording, or keep just one person's voice. HarmoChrono Studio works on the sound of any tab while you listen, and on your own audio and video files. Everything runs on your computer. Nothing is uploaded and there is no account.
 
 WHAT YOU CAN DO
 
 • Vocal remover and karaoke. Turn the singer down and sing along, solo the vocals, or set both levels yourself.
 • Background music remover. Keep the voices and drop the music in videos, lectures and podcasts.
 • Noise remover. Reduce traffic, fans, barking, chatter and room echo so speech is easier to follow.
-• Voice Lock. Give it a short sample of one person's voice, then keep only that person or mute only that person, even when people talk over each other.
-• Your own files. Open a song or recording of up to 10 minutes, compare before and after, and save WAV files.
+• Voice Lock. Give it about 10 seconds of one person's voice, then keep only that person or mute only that person, even when people talk over each other.
+• Your own files. Open a song, a recording or a video of up to 10 minutes, compare before and after, and save the sound as WAV files.
 
 BEFORE YOU INSTALL
 
@@ -68,19 +68,19 @@ Tách lời, bỏ nhạc nền, lọc tiếng ồn hoặc chỉ giữ một gi�
 
 **Detailed description**
 ```text
-Tách lời khỏi bài hát, bỏ nhạc nền khỏi video, làm sạch bản thu bị ồn, hoặc chỉ giữ giọng của một người. HarmoChrono Studio xử lý âm thanh của tab bất kỳ ngay khi bạn đang nghe, và cả file âm thanh của bạn. Mọi thứ chạy trên máy bạn, không tải gì lên mạng, không cần tài khoản.
+Tách lời khỏi bài hát, bỏ nhạc nền khỏi video, làm sạch bản thu bị ồn, hoặc chỉ giữ giọng của một người. HarmoChrono Studio xử lý âm thanh của tab bất kỳ ngay khi bạn đang nghe, và cả file âm thanh, video của bạn. Mọi thứ chạy trên máy bạn, không tải gì lên mạng, không cần tài khoản.
 
 BẠN LÀM ĐƯỢC GÌ
 
 • Tách lời và hát karaoke. Tắt giọng ca sĩ để hát theo, chỉ nghe lời, hoặc tự chỉnh hai mức âm lượng.
 • Bỏ nhạc nền. Giữ lại lời nói trong video, bài giảng và podcast.
 • Lọc tiếng ồn. Giảm tiếng xe, quạt, chó sủa, tiếng nói chuyện xung quanh và tiếng vang để nghe lời nói rõ hơn.
-• Khóa giọng. Đưa một đoạn mẫu ngắn của một người, rồi chỉ giữ hoặc chỉ tắt đúng giọng người đó, kể cả khi nhiều người nói cùng lúc.
-• File của bạn. Mở bài hát hoặc bản thu dài tới 10 phút, nghe so sánh trước và sau, rồi lưu thành file WAV.
+• Khóa giọng. Đưa khoảng 10 giây giọng của một người, rồi chỉ giữ hoặc chỉ tắt đúng giọng người đó, kể cả khi nhiều người nói cùng lúc.
+• File của bạn. Mở bài hát, bản thu hoặc video dài tới 10 phút, nghe so sánh trước và sau, rồi lưu phần tiếng thành file WAV.
 
 TRƯỚC KHI CÀI
 
-• Xử lý trực tiếp cần card đồ họa mà Chrome dùng được qua WebGPU. Vào Settings > Device > Benchmark để biết máy bạn có theo kịp không. Máy yếu vẫn xử lý được file, chỉ lâu hơn.
+• Xử lý trực tiếp cần card đồ họa mà Chrome dùng được qua WebGPU. Vào Cài đặt > Thiết bị > Đo tốc độ để biết máy bạn có theo kịp không. Máy yếu vẫn xử lý được file, chỉ lâu hơn.
 • Mỗi công cụ tải model một lần, khoảng 25 đến 90 MB, và lưu trên máy bạn.
 • Tiện ích thay đổi âm thanh bạn nghe. Nó không thay đổi âm thanh người khác nghe từ micro của bạn.
 
@@ -177,7 +177,7 @@ No login, account, or API key is required. All processing runs 100% locally in C
 
 1. Open any browser tab playing speech or music (for example, an HTML5 audio/video player or podcast page).
 2. Click the HarmoChrono Studio toolbar icon to open the Chrome Side Panel.
-3. Click "Capture current tab" and then click "Load / Activate Model" under Voice Clean (or Music Splitter). The extension downloads the SHA-256-verified .onnx weights directly from Hugging Face into local IndexedDB and processes the live tab audio locally with real-time IN/OUT waveforms, Clean Strength / Vocals & Music sliders, Hold-to-Compare bypass, and a 5-second volatile replay buffer.
+3. Click "Capture current tab" and then click "Load / Activate Model" under Voice Clean (or Music Splitter). The extension downloads the SHA-256-verified .onnx weights directly from Hugging Face into local IndexedDB and processes the live tab audio locally with real-time IN/OUT waveforms, Clean Strength / Vocals & Music sliders, Hold-to-Compare bypass, and a 5-second A/B replay from a 10-second volatile buffer.
 4. Click "Stop capture" to restore normal tab audio playback and wipe all volatile RAM buffers.
-5. (Optional) Open the "Files" (Local Lab) tab, open any local .wav or .mp3 of up to 10 minutes, click "Process file", compare Original vs. Processed, and test local WAV export. Note that WAV export is strictly scoped to user-provided local files; live tab audio cannot be recorded or exported.
+5. (Optional) Open the "Files" (Local Lab) tab, open any local .wav, .mp3 or .mp4 of up to 10 minutes, click "Process file", compare Original vs. Processed, and test local WAV export. Note that WAV export is strictly scoped to user-provided local files; live tab audio cannot be recorded or exported.
 ```

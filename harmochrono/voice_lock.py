@@ -90,7 +90,7 @@ class VoiceLock(VoiceIsolator):
         self.reset()
 
     def enroll(self, reference, sample_rate=None):
-        """Use a clean speech file or a mono/channels-last array, ideally 2–5 seconds."""
+        """Use a clean speech file or a mono/channels-last array, ideally about 10 seconds."""
         if isinstance(reference, (str, Path)):
             with sf.SoundFile(reference) as source:
                 sample_rate = source.samplerate

@@ -6,6 +6,8 @@
  * reset when captured tabs navigate to a new video/song or close.
  */
 
+import { userError } from "../models/user_error.js";
+
 const OFFSCREEN_URL = "offscreen/offscreen.html";
 const SESSION_KEY = "hc_capture_tab";
 
@@ -123,7 +125,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       {
         type: "tab_navigated",
         tabId,
-        tabTitle: tab?.title || changeInfo.title || "Active Tab",
+        tabTitle: tab?.title || changeInfo.title || "",
         tabUrl: tab?.url || changeInfo.url || "",
       },
       { createIfMissing: false }
@@ -148,9 +150,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       switch (msg.type) {
         case "capture_active_tab": {
           const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          if (!tab || !tab.id) throw new Error("No active tab found to capture.");
+          if (!tab || !tab.id) throw userError("errorNoTab");
           if (tab.url && /^(chrome|chrome-extension|edge|about):/i.test(tab.url)) {
-            throw new Error("Chrome blocks tabCapture on internal chrome:// pages. Open YouTube, Meet, Spotify, or any media tab.");
+            throw userError("errorInternalPage");
           }
           await ensureOffscreenDocument();
           const streamId = await new Promise((resolve, reject) => {
@@ -167,10 +169,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             type: "start_capture",
             streamId,
             tabId: tab.id,
-            tabTitle: tab.title || "Active Tab",
+            tabTitle: tab.title || "",
             tabUrl: tab.url || "",
           });
-          sendResponse({ ...resp, tabTitle: tab.title || "Active Tab", tabUrl: tab.url || "" });
+          sendResponse({ ...resp, tabTitle: tab.title || "", tabUrl: tab.url || "" });
           break;
         }
         case "stop_capture": {

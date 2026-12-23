@@ -1,4 +1,4 @@
-# HarmoChrono Studio v1.2.0 for Chrome
+# HarmoChrono Studio v1.2.1 for Chrome
 
 > Clean voices. Isolate speakers. Separate music. All in real time, right in your browser.
 
@@ -45,10 +45,10 @@ The gear opens Settings for model management, device recommendations and benchma
   - Live IN (lavender) vs OUT (mint) scrolling envelope canvas driven purely by Worklet scalar telemetry (zero extra audio copies).
   - Full state hydration across Side Panel close/reopen (`tabTitle`, active preset, sliders, Voice Lock status, telemetry).
   - **Device recommendations in Settings**: probes WebGPU, `shader-f16`, CPU threads, and SAB with 1-click recommended setup.
-  - **Local Audio Sandbox ("Local Lab")**: drop/select your own `.wav`/`.mp3`, process through the exact loaded HarmoChrono WebGPU engine, live A/B monitor, and export WAV (strictly local files only — never tabCapture ripping).
+  - **Local Audio Sandbox ("Local Lab")**: drop/select your own `.wav`/`.mp3` or the sound of an `.mp4`/`.mov`/`.webm`, process through the exact loaded HarmoChrono WebGPU engine, live A/B monitor, and export WAV (strictly local files only — never tabCapture ripping).
 - **Phase P3 Voice Lock Runtime & Enrollment QA** (`audio/tse_web.js`, `audio/enrollment_qa.js`):
   - 16 kHz causal TSE runtime (`mode_sign`: `+1.0` Keep / `-1.0` Mute / `0.0` Neutral, 192-dim L2-normalized embedding, pure-JS Kaldi 80-Mel Fbank for CAM++, Step-1 & Block-B WebGPU state-carry, volatile RAM-only voiceprint with 1-click zeroing).
-  - Enrollment QA checks speech duration, RMS/SNR floor, clipping, and multi-window spectral stability (`GOOD`, `TOO_QUIET`, `TOO_SHORT`, `CLIPPING`, `HIGH_NOISE_OR_OVERLAP`), with 3-second Audition Preview before locking and honest TSAD LED (`Target Speaker Active` in Keep; `Output Voice Activity` in Mute/Neutral).
+  - Enrollment QA checks speech duration, RMS/SNR floor, clipping, and multi-window spectral stability (`GOOD`, `TOO_QUIET`, `TOO_SHORT`, `CLIPPING`, `HIGH_NOISE_OR_OVERLAP`), with an audition preview before locking, a notice when the sample seems to hold two voices, and honest TSAD LED (`Target Speaker Active` in Keep; `Output Voice Activity` in Mute/Neutral).
 - **Hardened MV3 Lifecycle & Offscreen Keepalive** (`background/service_worker.js`, `offscreen/offscreen.js`):
   - Silent `0.0`-gain keepalive oscillator while capturing prevents MV3 `AUDIO_PLAYBACK` 30-second teardown during paused videos.
   - Session-persisted tab tracking survives Service Worker suspend; automatic recurrent state reset on tab URL navigation + manual **Reset State** button in Telemetry bar.
@@ -80,11 +80,18 @@ Reopen Studio, load the same model and run **Settings → Device → Benchmark**
 
 ## Build and verify
 
-The packaging command uses `zip` and Python 3. The full browser suite also requires Chrome and local test weights under `.bench_models/`. `npm test` needs neither.
+The packaging command uses `zip` and Python 3. The full browser suite also requires Chrome and local test weights under `.bench_models/`. `npm test` needs neither, `npm run test:panel` needs Chrome only.
 
 ```bash
-npm test                 # Local file segments, stream reset and worklet timing in Node.js
+npm test                 # Local file segments, stream reset, worklet timing and voice sample in Node.js
+npm run test:panel       # Opens the side panel in Chrome in every language: text, errors, sound and video files
 npm run test:e2e         # Automated real Chrome 144 E2E test (DSP + QA + IDB + Voice Clean + Stereo Sep + Side Panel UI)
 npm run test:extension   # Loads the unpacked extension and processes a long file. Downloads one model
-npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.0.zip)
+npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.1.zip)
 ```
+
+## Translate the side panel
+
+Copy `_locales/en/messages.json` to `_locales/<language>/messages.json` and translate each `message`. Leave `$1`, `$2` and so on where they belong in the sentence. The descriptions say what the values are and where a text appears. Chrome picks the language on its own and falls back to English. Then run `npm run test:panel -- --shots shots`: it checks that nothing is missing or too wide for a narrow panel, and saves a picture of every tab.
+
+In the code, text comes from `tr("key", ...values)` in `sidepanel/text.js`, or from `data-text`, `data-title` and `data-label` in `sidepanel.html`. Errors that start outside the panel use `userError("key")`.

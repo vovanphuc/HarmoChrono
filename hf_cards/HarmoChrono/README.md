@@ -51,7 +51,7 @@ metrics:
 **New in `v1.2.0`** (all packaged inside this single repository with 100% backward compatibility for `v1.1` presets):
 - 🧹 **`se_base_48k` & `se_pro_48k` (Heavy Speech Enhancement, 48 kHz, `52.67 ms`):** Studio-grade denoising for extreme street, blender, baby-crying, and cafe noise — matching/surpassing offline 55M MossFormer2 on many real-world wild clips while running causally.
 - 🎵 **`sep_base_48k` & `sep_pro_48k` (Stereo Music Separation / Live Karaoke, 48 kHz, `52.67 / 72.67 ms`):** Exact stereo complement (`vocals + accompaniment == mixture` to `6.0e-8`), **`7.30–7.41 dB` median `cSDR` (`7.62–7.83 dB` median `uSDR`)** on the **locked MUSDB18-HQ Test Set (50 songs)**, and **`RTF 0.59`** on 4 CPU threads (`sep_base_48k` INT8, `15.7 MB`).
-- 🎯 **Voice Lock** uses `tse_16k` with the same `speakers/campp_192.onnx` encoder. Enroll 2–5 seconds of one clear voice to keep or mute that speaker. See Track C for measured results and CUDA settings.
+- 🎯 **Voice Lock** uses `tse_16k` with the same `speakers/campp_192.onnx` encoder. Enroll about 10 seconds of one clear voice to keep or mute that speaker. See Track C for measured results and CUDA settings.
 - ⚡ **Pure-WebGPU Zero-Softplus Exports:** All browser graphs (`model_block64_fp16.onnx`, `model_wgpu_b8_{fp16,fp32}.onnx`) eliminate every WebGPU CPU-fallback op (`0 Softplus`, `0 Conv`), delivering **~11× faster WebGPU execution** with zero-copy GPU-resident state in Chrome.
 
 > **Licensing:** All source code, SDK, ONNX exporters, browser runtimes, and `speakers/campp_192.onnx` (`3D-Speaker`) are **Apache-2.0**. Pre-trained HarmoChrono weights are **CC-BY-NC-SA-4.0**. See [`WEIGHTS_LICENSE.md`](WEIGHTS_LICENSE.md).

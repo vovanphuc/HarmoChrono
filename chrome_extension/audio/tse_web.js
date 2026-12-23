@@ -24,6 +24,7 @@ export const TSE_EMB_DIM = 192;
 export const TSE_MODE_KEEP = 1.0;
 export const TSE_MODE_MUTE = -1.0;
 export const TSE_MODE_NEUTRAL = 0.0;
+export const SAME_VOICE = 0.35;
 
 /**
  * Honest UI label for the TSAD output head per Plan v2 Section 2.6.
@@ -221,6 +222,20 @@ export function computeKaldiFbank80(wav16k) {
   return { features: feats, numFrames, numBins: numMels };
 }
 
+/** A copy without the 100 ms blocks that are 40 dB below the loud ones: a paused tab, or the time before somebody talks. */
+function dropSilence(wav, size = 1600) {
+  const power = [];
+  for (let at = 0; at + size <= wav.length; at += size) {
+    power.push(wav.subarray(at, at + size).reduce((sum, v) => sum + v * v, 0));
+  }
+  const loud = [...power].sort((a, b) => a - b)[Math.floor(0.9 * (power.length - 1))];
+  const kept = power.flatMap((p, i) => (p > loud * 1e-4 ? [i] : []));
+  if (!kept.length) return wav.slice();
+  const out = new Float32Array(kept.length * size);
+  kept.forEach((i, k) => out.set(wav.subarray(i * size, (i + 1) * size), k * size));
+  return out;
+}
+
 /**
  * Optional browser wrapper for 3D-Speaker CAM++ 16 kHz speaker encoder ONNX.
  */
@@ -249,6 +264,26 @@ export class CamppEncoderWeb {
     const emb = l2NormalizeEmbedding(raw);
     if (outT && typeof outT.dispose === "function") outT.dispose();
     return emb;
+  }
+
+  /**
+   * Voiceprint of a sample of about ten seconds, and how alike its two least alike three-second windows sound.
+   *
+   * The sample is embedded in one piece after silence is cut out, so a short interjection hardly moves it. Below
+   * SAME_VOICE there is probably a second voice in it. With 16 readers no clean sample came out lower; four seconds of
+   * somebody else were noticed every time, two seconds in the middle 12 times.
+   */
+  async encodeVoiceSample16k(wav16k) {
+    const wav = dropSilence(wav16k);
+    const embedding = await this.encode16k(wav);
+    const windows = [];
+    for (let at = 0; at + 48000 <= wav.length; at += 16000) windows.push(await this.encode16k(wav.subarray(at, at + 48000)));
+    let likeness = 1;
+    windows.forEach((a, i) => {
+      for (const b of windows.slice(i + 1)) likeness = Math.min(likeness, cosineSimilarity(a, b));
+    });
+    for (const w of [wav, ...windows]) w.fill(0);
+    return { embedding, likeness };
   }
 
   async encodeSplitHalves16k(wav16k) {

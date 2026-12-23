@@ -8,12 +8,10 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { encodeWavPcm16 } from "../../audio/wav_encoder.js";
+import { sleep, startChrome } from "./extension_browser.mjs";
 
 const { values: args } = parseArgs({
   options: {
@@ -22,8 +20,8 @@ const { values: args } = parseArgs({
     file: { type: "string" },
   },
 });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hc_ext_"));
+const browser = await startChrome();
+const { cdp, tmp } = browser;
 const clip = args.file ? path.resolve(args.file) : path.join(tmp, "chords.wav");
 if (!args.file) {
   const rate = 44100;
@@ -39,52 +37,8 @@ if (!args.file) {
   fs.writeFileSync(clip, Buffer.from(encodeWavPcm16(left, right, rate)));
 }
 
-const chrome = spawn("google-chrome", [
-  "--headless=new", "--no-sandbox", "--no-first-run", "--disable-dev-shm-usage",
-  "--remote-debugging-pipe", "--enable-unsafe-extension-debugging",
-  "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist",
-  `--user-data-dir=${path.join(tmp, "profile")}`, "about:blank",
-], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-
-let nextId = 0;
-const waiting = new Map();
-let buffered = "";
-chrome.stdio[4].on("data", (chunk) => {
-  buffered += chunk;
-  let end;
-  while ((end = buffered.indexOf("\0")) >= 0) {
-    const msg = JSON.parse(buffered.slice(0, end));
-    buffered = buffered.slice(end + 1);
-    const w = waiting.get(msg.id);
-    if (!w) continue;
-    waiting.delete(msg.id);
-    if (msg.error) w.reject(new Error(`${w.method}: ${msg.error.message}`));
-    else w.resolve(msg.result);
-  }
-});
-const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-  const id = ++nextId;
-  waiting.set(id, { resolve, reject, method });
-  chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
-});
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function openPanel(id) {
-  const { targetId } = await cdp("Target.createTarget", { url: `chrome-extension://${id}/sidepanel/sidepanel.html` });
-  const { sessionId } = await cdp("Target.attachToTarget", { targetId, flatten: true });
-  const run = async (expression) => {
-    const r = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
-  };
-  const until = async (expression, seconds, what) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(500)) {
-      if (await run(expression)) return;
-    }
-    throw new Error(`Timed out waiting for ${what}: ${await run("document.getElementById('sandbox-status').textContent")}`);
-  };
-  await until("document.readyState === 'complete' && !!document.getElementById('lab-model')?.options.length", 20, "the side panel");
-  await sleep(1500);
+async function openPanel() {
+  const { targetId, sessionId, run, until } = await browser.openPanel();
   const open = async () => {
     await run(`document.querySelector('.mode-tab[data-mode="sandbox"]').click();
       { const m = document.getElementById('lab-model'); m.value = ${JSON.stringify(args.model)}; m.dispatchEvent(new Event('change')); }`);
@@ -100,8 +54,7 @@ async function openPanel(id) {
 
 let failed = true;
 try {
-  const { id } = await cdp("Extensions.loadUnpacked", { path: root });
-  let panel = await openPanel(id);
+  let panel = await openPanel();
   await panel.open();
   console.log("file:", await panel.run("document.getElementById('sandbox-file-meta').textContent"));
 
@@ -132,7 +85,7 @@ try {
   await panel.click();
   await panel.until("/^Processed 0:[0-9]*[1-9]/.test(document.getElementById('sandbox-status').textContent)", 60, "the third run");
   await cdp("Target.closeTarget", { targetId: panel.targetId });
-  panel = await openPanel(id);
+  panel = await openPanel();
   await panel.open();
   await panel.click();
   await panel.until("/^Processed 0:[0-9]*[1-9]/.test(document.getElementById('sandbox-status').textContent)", 60, "a run after closing the panel");
@@ -142,9 +95,7 @@ try {
   console.log(`PASS extension local files (${wall.toFixed(0)} s of processing)`);
   failed = false;
 } finally {
-  chrome.kill("SIGKILL");
-  await sleep(500);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  await browser.close();
   if (failed) process.exitCode = 1;
 }
 process.exit();

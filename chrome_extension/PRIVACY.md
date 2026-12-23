@@ -23,8 +23,8 @@ HarmoChrono Studio cleanly separates static neural network model weights from us
 | Data Category | Storage Location | Contents | Retention & Deletion |
 |---|---|---|---|
 | **Model Weights Cache** | Browser `IndexedDB` (`HarmoChronoStudioCache`) | Static `.onnx` neural network weights downloaded or imported by you, verified via SHA-256 checksums. Contains **zero** personal data or audio recordings. | Stored locally to avoid re-downloading. Deleted anytime via **Settings → Clear Weights Cache**. |
-| **5-Second A/B Replay Buffer** | Volatile RAM only (`Float32Array`) | Rolling 5-second original/processed stereo buffer active only while you explicitly capture a tab. | **Never written to disk or IndexedDB.** Automatically zeroed and freed when capture stops, tab navigates, or tab closes. |
-| **Voice Lock Embeddings (Voiceprints)** | Volatile RAM only (`Float32Array(192)`) | 192-dimensional speaker embedding and 3-second enrollment audition buffer used by Voice Lock (TSE). | **Never persisted to disk by default.** Automatically zeroed when capture stops, or instantly wiped via **1-click "Clear Voiceprint"**. |
+| **10-Second Replay Buffer** | Volatile RAM only (`Float32Array`) | The last 10 seconds of original and processed tab audio, for the 5-second A/B replay and the Voice Lock sample. Active only while you explicitly capture a tab. | **Never written to disk or IndexedDB.** Automatically zeroed and freed when capture stops, tab navigates, or tab closes. |
+| **Voice Lock Embeddings (Voiceprints)** | Volatile RAM only (`Float32Array(192)`) | 192-dimensional speaker embedding and the voice sample of up to 10 seconds it was made from, used by Voice Lock (TSE). | **Never persisted to disk by default.** Automatically zeroed when capture stops, or instantly wiped via **1-click "Clear Voiceprint"**. |
 | **UI Preferences** | `chrome.storage.local` / `chrome.storage.session` | Non-personal flags (such as whether the first-run Device Optimizer banner was dismissed, and active captured tab ID for lifecycle cleanup). | Deleted automatically if you uninstall the extension or clear extension storage. |
 
 ---

@@ -1,5 +1,5 @@
 /**
- * Versioned Model Catalog for HarmoChrono Studio (v1.2.0).
+ * Versioned Model Catalog for HarmoChrono Studio (v1.2.1).
  *
  * All remote weights are pinned to immutable Hugging Face commit revision + SHA-256
  * on `VoVanPhuc/HarmoChrono` (snapshot `56cf885996d29225df2b32ec8c1c0933cf729915`).

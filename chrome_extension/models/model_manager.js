@@ -5,6 +5,8 @@
  * any user audio / voice data (which is volatile RAM-only unless explicitly saved).
  */
 
+import { userError } from "./user_error.js";
+
 const DB_NAME = "HarmoChronoStudioCache";
 const DB_VERSION = 2;
 const STORE_METADATA = "metadata";
@@ -50,7 +52,8 @@ export async function sha256Hex(arrayBuffer) {
 export async function putCachedModel(id, arrayBuffer, meta = {}) {
   const digest = await sha256Hex(arrayBuffer);
   if (meta.expectedSha256 && digest !== meta.expectedSha256.toLowerCase()) {
-    throw new Error(`SHA-256 mismatch for ${id}: expected ${meta.expectedSha256}, got ${digest}`);
+    console.error(`SHA-256 mismatch for ${id}: expected ${meta.expectedSha256}, got ${digest}`);
+    throw userError("errorChecksum");
   }
   const db = await openDb();
   try {
@@ -138,7 +141,7 @@ export async function clearAllCachedModels() {
  */
 export async function downloadAndCacheModel(id, url, { expectedSha256 = null, precision = "fp32", onProgress = null } = {}) {
   const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`Download failed (${resp.status}) for ${url}`);
+  if (!resp.ok) throw userError("errorDownload", resp.status);
   const total = Number(resp.headers.get("content-length") || 0);
   if (!resp.body || !resp.body.getReader) {
     const buf = await resp.arrayBuffer();
@@ -156,7 +159,7 @@ export async function downloadAndCacheModel(id, url, { expectedSha256 = null, pr
     const { done, value } = await reader.read();
     if (done) break;
     if (direct) {
-      if (loaded + value.length > total) throw Error("Unexpected model length");
+      if (loaded + value.length > total) throw userError("errorDownloadIncomplete");
       direct.set(value, loaded);
     } else chunks.push(value);
     loaded += value.byteLength;
@@ -166,7 +169,7 @@ export async function downloadAndCacheModel(id, url, { expectedSha256 = null, pr
       onProgress({ loaded, total, pct });
     }
   }
-  if (direct && loaded !== total) throw Error("Incomplete model download");
+  if (direct && loaded !== total) throw userError("errorDownloadIncomplete");
   const combined = direct || new Uint8Array(loaded);
   let off = 0;
   for (const c of chunks) {

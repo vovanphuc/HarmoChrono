@@ -125,8 +125,11 @@ export class StereoDelayLine {
 /**
  * Volatile 5-second rolling A/B Replay Buffer (cleared on stop/tab-change; never persisted to disk).
  */
+// Voice Lock takes its voice sample from this buffer, so the buffer has to hold a whole one.
+export const VOICE_SAMPLE_SECONDS = 10;
+
 export class VolatileReplayBuffer {
-  constructor(sampleRate = 48000, seconds = 5.0) {
+  constructor(sampleRate = 48000, seconds = VOICE_SAMPLE_SECONDS) {
     this.sampleRate = sampleRate;
     this.capacity = Math.round(sampleRate * seconds);
     this.origL = new Float32Array(this.capacity);

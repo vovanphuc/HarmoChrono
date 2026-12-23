@@ -40,4 +40,5 @@ jobs:
       - run: npm ci
       - run: npm run sync-ort
       - run: npm test
+      - run: npm run test:panel
       - run: npm run pack:cws

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,10 +17,10 @@
         </div>
       </div>
       <div class="top-actions">
-        <span class="privacy-pill" title="All neural inference runs locally in Chrome via WebGPU/WASM. Zero bytes uploaded.">
-          <span class="dot"></span>Local
+        <span class="privacy-pill" data-title="localTitle">
+          <span class="dot"></span><span data-text="local"></span>
         </span>
-        <button id="btn-drawer" aria-haspopup="dialog" class="icon-btn" title="Settings" aria-label="Settings">
+        <button id="btn-drawer" aria-haspopup="dialog" class="icon-btn" data-title="settings" data-label="settings">
           <svg viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
@@ -30,11 +30,11 @@
     <section id="console-card" class="console">
       <div class="console-head">
         <div class="tab-info">
-          <div id="capture-badge" class="meta-label">Ready to capture</div>
-          <div id="tab-title" class="tab-title">Tab audio</div>
+          <div id="capture-badge" class="meta-label" data-text="readyToCapture"></div>
+          <div id="tab-title" class="tab-title" data-text="tabAudio"></div>
         </div>
-        <button id="btn-power" aria-label="Process tab audio" class="power-switch" role="switch" aria-checked="false" disabled>
-          <span class="power-label">OFF</span>
+        <button id="btn-power" data-label="processTab" class="power-switch" role="switch" aria-checked="false" disabled>
+          <span class="power-label" data-text="off"></span>
           <span class="lever"></span>
         </button>
       </div>
@@ -43,110 +43,110 @@
       <!-- 60fps Dual Waveform Visualizer (IN lavender vs OUT mint; driven strictly by scalar telemetry) -->
       <div class="scope-wrap">
         <div class="scope-legend mono">
-          <span class="leg-item"><span class="leg-dot in"></span>Input <span id="lbl-db-in">-∞</span></span>
+          <span class="leg-item"><span class="leg-dot in"></span><span data-text="input"></span> <span id="lbl-db-in">-∞</span></span>
           <span class="leg-title"></span>
-          <span class="leg-item"><span class="leg-dot out"></span>Output <span id="lbl-db-out">-∞</span></span>
+          <span class="leg-item"><span class="leg-dot out"></span><span data-text="output"></span> <span id="lbl-db-out">-∞</span></span>
         </div>
-        <canvas id="wave-canvas" class="wave-canvas" width="360" height="68" aria-label="Live input vs output audio envelope"></canvas>
+        <canvas id="wave-canvas" class="wave-canvas" width="360" height="68" data-label="liveWave"></canvas>
       </div>
 
       <!-- Live Peak Level Bars -->
       <div class="meters">
         <div class="meter-row">
-          <span class="meter-lbl">IN</span>
+          <span class="meter-lbl" data-text="meterIn"></span>
           <div class="meter-track"><div id="meter-in" class="meter-fill in"></div></div>
         </div>
         <div class="meter-row">
-          <span class="meter-lbl">OUT</span>
+          <span class="meter-lbl" data-text="meterOut"></span>
           <div class="meter-track"><div id="meter-out" class="meter-fill out"></div></div>
         </div>
       </div>
 
       <div class="capture-row">
-        <button id="btn-capture" class="btn-primary">Capture current tab</button>
-        <button id="btn-stop" class="btn-ghost hidden">Stop capture</button>
+        <button id="btn-capture" class="btn-primary" data-text="captureTab"></button>
+        <button id="btn-stop" class="btn-ghost hidden" data-text="stopCapture"></button>
       </div>
-      <div id="quick-tip">Play audio in a tab, then capture it here.</div>
+      <div id="quick-tip" data-text="tipCapture"></div>
     </section>
 
     <div id="alert-box" role="status" class="alert hidden"></div>
-    <button id="open-gpu-help" aria-haspopup="dialog" aria-controls="drawer" hidden>Using CPU? Check WebGPU on Ubuntu</button>
+    <button id="open-gpu-help" aria-haspopup="dialog" aria-controls="drawer" hidden data-text="cpuHelp"></button>
 
     <!-- Mode Tabs -->
-    <nav class="mode-tabs" role="tablist" aria-label="Audio tools">
-      <button class="mode-tab active" data-mode="voice_clean" role="tab" aria-selected="true" aria-controls="panel-voice-clean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Clean</button>
-      <button class="mode-tab" data-mode="music_sep" role="tab" aria-selected="false" aria-controls="panel-music-sep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l12-3v12M9 10l12-3M9 17a3 3 0 1 0 0 1zM21 15a3 3 0 1 0 0 1z"/></svg>Split</button>
-      <button class="mode-tab" data-mode="voice_lock" role="tab" aria-selected="false" aria-controls="panel-voice-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 17q5-6 10 0M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Lock</button>
-      <button class="mode-tab" data-mode="sandbox" role="tab" aria-selected="false" aria-controls="panel-sandbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 14v2m3-4v6m3-5v3"/></svg>Files</button>
+    <nav class="mode-tabs" role="tablist" data-label="tools">
+      <button class="mode-tab active" data-mode="voice_clean" role="tab" aria-selected="true" aria-controls="panel-voice-clean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span data-text="tabClean"></span></button>
+      <button class="mode-tab" data-mode="music_sep" role="tab" aria-selected="false" aria-controls="panel-music-sep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l12-3v12M9 10l12-3M9 17a3 3 0 1 0 0 1zM21 15a3 3 0 1 0 0 1z"/></svg><span data-text="tabSplit"></span></button>
+      <button class="mode-tab" data-mode="voice_lock" role="tab" aria-selected="false" aria-controls="panel-voice-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 17q5-6 10 0M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span data-text="tabLock"></span></button>
+      <button class="mode-tab" data-mode="sandbox" role="tab" aria-selected="false" aria-controls="panel-sandbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 14v2m3-4v6m3-5v3"/></svg><span data-text="tabFiles"></span></button>
     </nav>
 
     <!-- Panel 1: Voice Clean (Track A) -->
-    <section id="panel-voice-clean" class="card mode-panel" role="tabpanel" aria-label="Voice Clean">
-      <h2>Voice Clean</h2>
-      <p class="intro">Reduce background noise while keeping speech clear.</p>
+    <section id="panel-voice-clean" class="card mode-panel" role="tabpanel" data-label="voiceClean">
+      <h2 data-text="voiceClean"></h2>
+      <p class="intro" data-text="cleanIntro"></p>
       <div class="field-row">
-        <label class="field-label" for="sel-se-model">Model</label>
+        <label class="field-label" for="sel-se-model" data-text="model"></label>
         <select id="sel-se-model" class="select-pill"></select>
       </div>
       <div class="slider-group">
         <div class="slider-head">
-          <span>Clean strength</span>
+          <span data-text="cleanStrength"></span>
           <span id="val-wet" class="mono">100%</span>
         </div>
-        <input id="rng-wet" aria-label="Clean strength" type="range" min="0" max="100" value="100" />
+        <input id="rng-wet" data-label="cleanStrength" type="range" min="0" max="100" value="100" />
       </div>
       <div class="model-action-row">
-        <button id="btn-load-se" class="btn-secondary">Load / Activate Model</button>
-        <span id="se-cache-badge" class="badge">Checking...</span>
+        <button id="btn-load-se" class="btn-secondary" data-text="checking"></button>
+        <span id="se-cache-badge" class="badge" data-text="checking"></span>
       </div>
     </section>
 
     <!-- Panel 2: Music Sep (Track B Stereo) -->
-    <section id="panel-music-sep" class="card mode-panel hidden" role="tabpanel" aria-label="Music Splitter">
-      <h2>Music Splitter</h2>
-      <p class="intro">Isolate vocals or adjust the balance as you listen.</p>
+    <section id="panel-music-sep" class="card mode-panel hidden" role="tabpanel" data-label="musicSplitter">
+      <h2 data-text="musicSplitter"></h2>
+      <p class="intro" data-text="splitIntro"></p>
       <div class="preset-grid">
-        <button class="preset-btn active" data-preset="karaoke">Karaoke</button>
-        <button class="preset-btn" data-preset="acapella">Vocals</button>
-        <button class="preset-btn" data-preset="dialogue">Dialogue boost</button>
-        <button class="preset-btn" data-preset="balanced">Original</button>
+        <button class="preset-btn active" data-preset="karaoke" data-text="karaoke"></button>
+        <button class="preset-btn" data-preset="acapella" data-text="vocals"></button>
+        <button class="preset-btn" data-preset="dialogue" data-text="dialogueBoost"></button>
+        <button class="preset-btn" data-preset="balanced" data-text="original"></button>
       </div>
       <div class="slider-group">
         <div class="slider-head">
-          <span>Vocals</span>
+          <span data-text="vocals"></span>
           <span id="val-vocals" class="mono">0%</span>
         </div>
-        <input id="rng-vocals" aria-label="Vocals" type="range" min="0" max="150" value="0" />
+        <input id="rng-vocals" data-label="vocals" type="range" min="0" max="150" value="0" />
       </div>
       <div class="slider-group">
         <div class="slider-head">
-          <span>Music</span>
+          <span data-text="music"></span>
           <span id="val-music" class="mono">100%</span>
         </div>
-        <input id="rng-music" aria-label="Music" type="range" min="0" max="150" value="100" />
+        <input id="rng-music" data-label="music" type="range" min="0" max="150" value="100" />
       </div>
       <div class="model-action-row">
-        <button id="btn-load-sep" class="btn-secondary">Load Stereo Sep 48k</button>
-        <span id="sep-cache-badge" class="badge">Checking...</span>
+        <button id="btn-load-sep" class="btn-secondary" data-text="checking"></button>
+        <span id="sep-cache-badge" class="badge" data-text="checking"></span>
       </div>
     </section>
 
     <!-- Panel 3: Voice Lock (Track C TSE — Phase P3) -->
     <section id="panel-voice-lock" class="card mode-panel hidden">
-      <div class="card-title-row"><h2>Voice Lock</h2><span id="tse-model-badge" class="badge"></span></div>
-      <p class="intro" id="tse-status-note">Choose a short clip of one voice to keep or mute.</p>
+      <div class="card-title-row"><h2 data-text="voiceLock"></h2><span id="tse-model-badge" class="badge"></span></div>
+      <p class="intro" id="tse-status-note" data-text="lockIntro"></p>
       <!-- Enrollment Capture Controls -->
       <div class="tse-enroll-row">
-        <button id="btn-tse-grab" class="btn-secondary">Last 3s of tab</button>
-        <button id="btn-tse-upload" class="btn-secondary">Open voice clip</button>
+        <button id="btn-tse-grab" class="btn-secondary" data-text="grabSample"></button>
+        <button id="btn-tse-upload" class="btn-secondary" data-text="openClip"></button>
         <input id="file-tse-clip" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" class="hidden" />
       </div>
 
       <!-- Enrollment QA Result Box -->
       <div id="tse-qa-box" class="qa-box hidden">
         <div class="qa-head">
-          <span id="tse-clip-src" class="qa-src">Reference Clip</span>
-          <span id="tse-qa-badge" class="badge ok">GOOD</span>
+          <span id="tse-clip-src" class="qa-src"></span>
+          <span id="tse-qa-badge" class="badge ok"></span>
         </div>
         <div id="tse-qa-msg" class="qa-msg"></div>
         <div id="tse-qa-metrics" class="qa-metrics mono"></div>
@@ -154,18 +154,18 @@
 
       <!-- Audition, Lock & 1-Click Clear Voiceprint -->
       <div class="tse-action-row">
-        <button id="btn-tse-audition" class="btn-chip" disabled>Listen</button>
-        <button id="btn-tse-lock" class="btn-chip accent" disabled>Lock voice</button>
-        <button id="btn-tse-clear" class="btn-chip danger-chip" disabled>Clear</button>
+        <button id="btn-tse-audition" class="btn-chip" disabled data-text="listen"></button>
+        <button id="btn-tse-lock" class="btn-chip accent" disabled data-text="lockVoice"></button>
+        <button id="btn-tse-clear" class="btn-chip danger-chip" disabled data-text="clear"></button>
       </div>
 
       <!-- Mode Selector: Keep (+1) / Mute (-1) / Neutral (0) -->
       <div class="tse-mode-group">
-        <span class="field-label">Action</span>
-        <div class="seg-control" role="radiogroup" aria-label="Voice Lock Mode">
-          <button class="seg-btn active" data-tse-mode="1" role="radio" aria-checked="true">Keep</button>
-          <button class="seg-btn" data-tse-mode="-1" role="radio" aria-checked="false">Mute</button>
-          <button class="seg-btn" data-tse-mode="0" role="radio" aria-checked="false">Clean all</button>
+        <span class="field-label" data-text="action"></span>
+        <div class="seg-control" role="radiogroup" data-label="lockMode">
+          <button class="seg-btn active" data-tse-mode="1" role="radio" aria-checked="true" data-text="keep"></button>
+          <button class="seg-btn" data-tse-mode="-1" role="radio" aria-checked="false" data-text="mute"></button>
+          <button class="seg-btn" data-tse-mode="0" role="radio" aria-checked="false" data-text="cleanAll"></button>
         </div>
       </div>
 
@@ -174,7 +174,7 @@
         <div class="tsad-head">
           <span class="tsad-led-wrap">
             <span id="tse-tsad-led" class="tsad-led"></span>
-            <span id="tse-tsad-label" class="tsad-label">Target Speaker Active</span>
+            <span id="tse-tsad-label" class="tsad-label" data-text="targetActive"></span>
           </span>
           <span id="tse-tsad-pct" class="mono muted">0%</span>
         </div>
@@ -182,40 +182,40 @@
       </div>
 
       <div class="model-action-row">
-        <button id="btn-load-tse" class="btn-secondary">Load / Import TSE 16k</button>
-        <span id="tse-cache-badge" class="badge badge-lav">PENDING EXPORT</span>
+        <button id="btn-load-tse" class="btn-secondary" data-text="checking"></button>
+        <span id="tse-cache-badge" class="badge badge-lav" data-text="checking"></span>
       </div>
 
-      <div class="privacy-mini">Voice data stays in memory and clears when capture stops.</div>
+      <div class="privacy-mini" data-text="lockPrivacy"></div>
     </section>
 
     <!-- Panel 4: Local Audio Sandbox Tester (User's Local Files ONLY) -->
     <section id="panel-sandbox" class="card mode-panel hidden">
-      <h2>Local Lab</h2>
-      <p class="intro">Process a song or recording of up to 10 minutes and export a WAV. Tab audio is never saved.</p>
-      <label class="field-row">Model <select class="select-pill" id="lab-model"></select></label>
-      <div id="sandbox-drop" class="drop-zone" tabindex="0" role="button" aria-label="Drop or select a local audio file">
-        <div class="drop-title" id="sandbox-file-name">Choose an audio file</div>
-        <div class="drop-sub mono" id="sandbox-file-meta">or drop a WAV, MP3 or FLAC here</div>
-        <input id="file-sandbox" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" class="hidden" />
+      <h2 data-text="filesTitle"></h2>
+      <p class="intro" data-text="filesIntro"></p>
+      <label class="field-row"><span data-text="model"></span> <select class="select-pill" id="lab-model"></select></label>
+      <div id="sandbox-drop" class="drop-zone" tabindex="0" role="button" data-label="dropLabel">
+        <div class="drop-title" id="sandbox-file-name" data-text="chooseFile"></div>
+        <div class="drop-sub mono" id="sandbox-file-meta" data-text="fileTypes"></div>
+        <input id="file-sandbox" type="file" accept="audio/*,video/mp4,video/quicktime,video/webm,.wav,.mp3,.flac,.ogg,.m4a" class="hidden" />
       </div>
 
       <div class="sandbox-run-row">
-        <button id="btn-sandbox-run" class="btn-primary" disabled>Process file</button>
+        <button id="btn-sandbox-run" class="btn-primary" disabled data-text="processFile"></button>
       </div>
       <div id="sandbox-status" class="sandbox-status mono hidden"></div>
 
       <!-- Sandbox Live A/B Playback & Export -->
       <div id="sandbox-player" class="sandbox-player hidden">
-        <canvas id="lab-wave" width="720" height="148" aria-label="Local audio waveform"></canvas>
+        <canvas id="lab-wave" width="720" height="148" data-label="fileWave"></canvas>
         <div class="ab-seg" id="sandbox-ab-btns"></div>
         <div id="lab-mixer" hidden>
-          <label>Vocals <output>100%</output><input id="lab-vocals" type="range" min="0" max="150" value="100"></label>
-          <label>Music <output>100%</output><input id="lab-music" type="range" min="0" max="150" value="100"></label>
+          <label><span data-text="vocals"></span> <output>100%</output><input id="lab-vocals" type="range" min="0" max="150" value="100"></label>
+          <label><span data-text="music"></span> <output>100%</output><input id="lab-music" type="range" min="0" max="150" value="100"></label>
         </div>
         <div class="sandbox-transport">
-          <button id="btn-sandbox-play" class="btn-secondary">Play</button>
-          <input type="range" id="sandbox-prog-fill" aria-label="Playback position" min="0" max="1" step="0.001" value="0">
+          <button id="btn-sandbox-play" class="btn-secondary" data-text="play"></button>
+          <input type="range" id="sandbox-prog-fill" data-label="position" min="0" max="1" step="0.001" value="0">
           <span id="sandbox-time" class="mono muted">0.0s</span>
         </div>
         <div class="sandbox-export-row" id="sandbox-export-btns"></div>
@@ -225,40 +225,40 @@
     <!-- Live A/B Compare & 5-Second Volatile Replay -->
     <section class="card ab-card">
       <div class="ab-row">
-        <button id="btn-compare" class="btn-compare" disabled>Hold to hear original</button>
+        <button id="btn-compare" class="btn-compare" disabled data-text="holdOriginal"></button>
       </div>
       <div class="replay-row">
-        <span class="meta-label">Last 5s</span>
+        <span class="meta-label" data-text="last5s"></span>
         <div class="replay-btns">
-          <button id="btn-replay-proc" class="btn-chip" disabled>Processed</button>
-          <button id="btn-replay-orig" class="btn-chip" disabled>Original</button>
-          <button id="btn-back-live" class="btn-chip accent hidden">Go live</button>
+          <button id="btn-replay-proc" class="btn-chip" disabled data-text="processed"></button>
+          <button id="btn-replay-orig" class="btn-chip" disabled data-text="original"></button>
+          <button id="btn-back-live" class="btn-chip accent hidden" data-text="goLive"></button>
         </div>
       </div>
     </section>
 
     <!-- Honest Separated Telemetry Card (Plan v2 P0.1) -->
-    <details class="card telemetry-card"><summary>Performance</summary>
+    <details class="card telemetry-card"><summary data-text="performance"></summary>
       <div class="card-title-row">
-        <span class="meta-label">Engine</span>
+        <span class="meta-label" data-text="engine"></span>
         <div class="tel-head-right">
           <span id="tel-backend" class="mono muted">-</span>
-          <button id="btn-reset-state" class="icon-btn icon-btn-sm" title="Reset recurrent neural state &amp; audio buffers" aria-label="Reset neural state">
+          <button id="btn-reset-state" class="icon-btn icon-btn-sm" data-title="resetTitle" data-label="resetLabel">
             <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
       </div>
       <div class="tel-grid">
         <div class="tel-cell">
-          <span class="tel-k">Model delay</span>
+          <span class="tel-k" data-text="modelDelay"></span>
           <span id="tel-delay" class="tel-v mono">-</span>
         </div>
         <div class="tel-cell">
-          <span class="tel-k">Median / hop</span>
+          <span class="tel-k" data-text="medianHop"></span>
           <span id="tel-infer" class="tel-v mono">-</span>
         </div>
         <div class="tel-cell">
-          <span class="tel-k">Buffer</span>
+          <span class="tel-k" data-text="buffer"></span>
           <span id="tel-buf" class="tel-v mono">-</span>
         </div>
         <div class="tel-cell">
@@ -266,63 +266,63 @@
           <span id="tel-rtf" class="tel-v mono">-</span>
         </div>
         <div class="tel-cell">
-          <span class="tel-k">Underruns</span>
+          <span class="tel-k" data-text="underruns"></span>
           <span id="tel-under" class="tel-v mono">0</span>
         </div>
         <div class="tel-cell">
-          <span class="tel-k">Limiter</span>
+          <span class="tel-k" data-text="limiter"></span>
           <span id="tel-lim" class="tel-v mono">0.0 dB</span>
         </div>
-        <div class="tel-cell" title="AudioWorklet frame timing plus model delay. Excludes browser capture, resampling and device latency.">
-          <span class="tel-k">Est. path</span><span id="tel-path" class="tel-v mono">–</span>
+        <div class="tel-cell" data-title="pathTitle">
+          <span class="tel-k" data-text="path"></span><span id="tel-path" class="tel-v mono">–</span>
         </div>
-        <div class="tel-cell" title="Worker service time per 10 ms hop over the session">
-          <span class="tel-k">P99 / hop</span><span id="tel-tail" class="tel-v mono">–</span>
+        <div class="tel-cell" data-title="tailTitle">
+          <span class="tel-k" data-text="tail"></span><span id="tel-tail" class="tel-v mono">–</span>
         </div>
-        <div class="tel-cell" title="Input blocks discarded from the inference queue">
-          <span class="tel-k">Queue drops</span><span id="tel-drops" class="tel-v mono">0</span>
+        <div class="tel-cell" data-title="queueTitle">
+          <span class="tel-k" data-text="queueDrops"></span><span id="tel-drops" class="tel-v mono">0</span>
         </div>
       </div>
     </details>
-    <p class="trust">Audio stays on this device</p>
+    <p class="trust" data-text="trust"></p>
 
     <!-- Model Cache, Dev Loader & Auto Device Benchmark Drawer -->
-    <dialog id="drawer" class="card drawer" aria-label="Studio settings">
+    <dialog id="drawer" class="card drawer" data-label="studioSettings">
       <div class="card-title-row">
-        <span class="meta-label">Settings</span>
-        <button id="btn-close-drawer" class="btn-chip">Close</button>
+        <span class="meta-label" data-text="settings"></span>
+        <button id="btn-close-drawer" class="btn-chip" data-text="close"></button>
       </div>
       <div id="drawer-alert" role="status" class="alert hidden"></div>
-      <h3>Models</h3>
+      <h3 data-text="models"></h3>
       <div id="model-list" class="model-list"></div>
-      <h3>Device</h3>
-      <div id="device-summary" class="device-box mono">Probing Chrome hardware...</div>
+      <h3 data-text="device"></h3>
+      <div id="device-summary" class="device-box mono" data-text="probing"></div>
       <div class="drawer-actions">
-        <button id="btn-micro-bench" class="btn-secondary">Benchmark</button>
-        <button id="btn-show-opt" class="btn-secondary">Recommendation</button>
+        <button id="btn-micro-bench" class="btn-secondary" data-text="benchmark"></button>
+        <button id="btn-show-opt" class="btn-secondary" data-text="recommendation"></button>
       </div>
       <div id="bench-output" class="bench-box mono hidden"></div>
       <details id="gpu-help" hidden>
-        <summary>Enable WebGPU on Ubuntu</summary>
-        <p>If Engine shows WASM, check WebGPU and Vulkan in <code>chrome://gpu</code>. Chrome can report hardware acceleration while Studio still runs on the CPU.</p>
-        <p>Save your work, quit Chrome completely, then run this command in Terminal to enable Vulkan and use it for ANGLE.</p>
+        <summary data-text="gpuSummary"></summary>
+        <p data-text="gpuCheck"><code>chrome://gpu</code></p>
+        <p data-text="gpuRestart"></p>
         <code id="gpu-command">google-chrome <span>--enable-features=Vulkan</span> <span>--use-angle=vulkan</span></code>
-        <button id="copy-gpu-command" class="btn-secondary">Copy command</button>
-        <p>Reopen Studio, load the model and run Benchmark again. Look for <strong>WEBGPU FP32</strong> or <strong>WEBGPU FP16</strong> and an RTF below 1. These options apply to this launch only.</p>
+        <button id="copy-gpu-command" class="btn-secondary" data-text="copyCommand"></button>
+        <p data-text="gpuVerify"><strong>WEBGPU FP32</strong><strong>WEBGPU FP16</strong></p>
       </details>
 
     <!-- First-Run Auto Device Optimization Card -->
     <section id="opt-card" class="card opt-card hidden">
       <div class="card-title-row">
-        <span class="meta-label opt-accent">Recommendation</span>
-        <span id="opt-tier-badge" class="badge ok">PROBING</span>
+        <span class="meta-label opt-accent" data-text="recommendation"></span>
+        <span id="opt-tier-badge" class="badge ok" data-text="optProbing"></span>
       </div>
       <div id="opt-hw-pills" class="hw-pills mono"></div>
-      <p id="opt-summary" class="opt-summary">Checking Chrome WebGPU, shader-f16, CPU threads, and SharedArrayBuffer...</p>
+      <p id="opt-summary" class="opt-summary" data-text="optChecking"></p>
       <div class="opt-recs mono" id="opt-recs"></div>
       <div class="opt-actions">
-        <button id="btn-apply-opt" class="btn-primary">Use preset</button>
-        <button id="btn-dismiss-opt" class="btn-secondary">Dismiss</button>
+        <button id="btn-apply-opt" class="btn-primary" data-text="usePreset"></button>
+        <button id="btn-dismiss-opt" class="btn-secondary" data-text="dismiss"></button>
       </div>
     </section>
 
@@ -343,12 +343,10 @@
       <input id="file-import" type="file" accept=".onnx" class="hidden" />
 
       <div class="drawer-actions">
-        <button id="btn-clear-voice-drawer" class="btn-secondary">Clear voice data</button>
-        <button id="btn-clear-cache" class="btn-danger">Clear model cache</button>
+        <button id="btn-clear-voice-drawer" class="btn-secondary" data-text="clearVoice"></button>
+        <button id="btn-clear-cache" class="btn-danger" data-text="clearCache"></button>
       </div>
-      <p class="footnote">
-        Model weights are stored in IndexedDB with SHA-256 verification and are strictly separated from volatile RAM audio/voiceprint buffers. No audio ever leaves your browser.
-      </p>
+      <p class="footnote" data-text="storageNote"></p>
     </dialog>
   </div>
 

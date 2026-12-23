@@ -45,7 +45,7 @@ lock.clear_enrollment()
 
 Music separation expects channels-last audio. A mono input is duplicated. The two float WAV files retain the source rate and length. The backing track is the source minus the aligned vocals. The SDK keeps both stems unclipped so they sum to the original. Reduce gains before playback if the mix exceeds full scale.
 
-Give Voice Lock 2–5 seconds of clear speech from one person. The SDK accepts references between 0.25 and 30 seconds. It loads CAM++ on first audio enrollment and keeps the embedding in memory. For offline use, supply `VoiceLock.from_onnx("tse_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")`. The CLI accepts `--onnx` and `--encoder` for the same files. A precomputed CAM++ vector can be set via `lock.set_embedding(vector)`. Neutral mode works without enrollment. The model can leak competing voices, particularly in reverberant rooms. Do not use it to authenticate a speaker.
+Give Voice Lock about 10 seconds of clear speech from one person. With a short sample it removes more of that person by mistake: in 16 test sessions of 11 minutes, 15.2% of the speech was lost with 3 seconds, 14.3% with 6 and 10.6% with 10. The SDK accepts references between 0.25 and 30 seconds. It loads CAM++ on first audio enrollment and keeps the embedding in memory. For offline use, supply `VoiceLock.from_onnx("tse_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")`. The CLI accepts `--onnx` and `--encoder` for the same files. A precomputed CAM++ vector can be set via `lock.set_embedding(vector)`. Neutral mode works without enrollment. The model can leak competing voices, particularly in reverberant rooms. Do not use it to authenticate a speaker.
 
 `lite_16k` takes the same kind of voice sample, and works without one:
 
@@ -69,6 +69,9 @@ Use `revision=` in Python or `--revision` on the CLI to select a model snapshot.
 ```bash
 # Auto-detects CPU (INT8) or NVIDIA CUDA (Block-64 FP16 + GPU IOBinding + CUDA Graphs)
 harmochrono clean noisy.wav clean.wav
+
+# Clean every recording in a folder. The model loads once, damaged files are reported and skipped
+harmochrono clean recordings/ clean/
 
 # Force NVIDIA CUDA or TensorRT FP16 on Ubuntu/Windows GPUs
 harmochrono clean noisy.wav clean.wav --device cuda --variant block64_fp16

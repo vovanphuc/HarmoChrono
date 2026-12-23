@@ -26,6 +26,7 @@ These tests run without model weights. Tests that need real models are skipped u
 cd chrome_extension
 npm ci && npm run sync-ort
 npm test                 # no browser or weights needed
+npm run test:panel       # opens the side panel in Chrome in every language, no weights
 npm run test:extension   # loads the extension in Chrome and downloads one model
 ```
 

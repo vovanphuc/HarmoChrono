@@ -5,7 +5,7 @@
  *   - Buffers incoming stereo tab audio into fixed Block-B chunks -> sends to Inference Worker via MessagePort.
  *   - Receives time-aligned stereo stems (`vocL, vocR, accL, accR` for Music Sep; or `procL, procR, origL, origR` for Voice Clean / Voice Lock).
  *   - Performs instant (2.6 ms) stem mixing, Wet/Dry blending, Hold-to-Compare A/B, and soft-knee peak limiting.
- *   - Maintains a 5-second volatile A/B Replay Buffer (RAM-only, zero persistence), also serving Voice Lock "Grab Last 3s".
+ *   - Keeps the last 10 seconds in a volatile buffer (RAM-only, zero persistence) for the 5-second A/B replay and the Voice Lock sample.
  *   - Emits lightweight scalar level telemetry (`rmsIn`, `rmsOut`, `peakIn`, `peakOut`) at ~20 Hz for 60fps canvas visualization (zero audio copies!).
  *   - Automatic click-free Fail-Safe Passthrough if worker stalls, crashes, or underruns.
  */
@@ -60,7 +60,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     this._qOrigR = new Float32Array(128);
 
     this.limiter = new StereoPeakLimiter(sampleRate, { ceiling: 0.96, threshold: 0.82, releaseMs: 80.0 });
-    this.replay = new VolatileReplayBuffer(sampleRate, 5.0);
+    this.replay = new VolatileReplayBuffer(sampleRate);
     this.replayPaused = false;
 
     // Worker MessagePort (direct Offscreen Worker <-> AudioWorklet bridge)
@@ -294,7 +294,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
         }
       }
     } else if (!this.replayPaused) {
-      // Even in standby / bypass, keep rolling volatile 5s buffer fresh so Voice Lock "Grab Last 3s" works anytime!
+      // Even in standby / bypass, keep the volatile buffer rolling so a voice sample can be taken anytime.
       this.replay.append(inL, inR, inL, inR, n);
     }
 

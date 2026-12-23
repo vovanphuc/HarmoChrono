@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -133,6 +134,66 @@ def test_cli_audio_stat_error(monkeypatch, capsys):
     assert exc.value.code == 2
     error = capsys.readouterr().err
     assert "blocked.wav" in error and "Permission denied" in error
+
+
+def test_cli_clean_folder(tmp_path, monkeypatch, capsys):
+    calls = tmp_path / "calls"
+    (calls / "older").mkdir(parents=True)
+    lengths = {"b.wav": 800, "b.flac": 1600, "B.OGG": 3200, "Ghi âm.ogg": 1600, "older/c.wav": 400, "._b.wav": 400}
+    for name, frames in lengths.items():
+        sf.write(calls / name, signal(frames), 16000)
+    (calls / "damaged.mp3").write_bytes(b"no audio in here")
+    (calls / "notes.txt").write_text("call back on Monday")
+
+    def process(source, target, **options):
+        x, rate = sf.read(source, dtype="float32")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(target, x, rate)
+        return {"output_rate": rate, "output_frames": len(x)}
+
+    model = SimpleNamespace(
+        process_file_streaming=process,
+        block_frames=1,
+        is_block_mode=False,
+        cuda_graph_enabled=False,
+        use_cuda_iobinding=False,
+        active_provider="CPUExecutionProvider",
+        algorithmic_delay_ms=0.0,
+    )
+    loads = []
+    monkeypatch.setattr(cli, "_load_model", lambda args: loads.append(args.input) or model)
+
+    # The output folder may sit inside the input folder: only files directly in the folder are read.
+    assert cli.main(["clean", str(calls), str(calls / "clean")]) == 1
+    assert len(loads) == 1
+    saved = {p.name: sf.info(p).frames for p in (calls / "clean").iterdir()}
+    assert saved == {"b.wav": 800, "b.flac.wav": 1600, "B.OGG.wav": 3200, "Ghi âm.wav": 1600}
+    out, err = capsys.readouterr()
+    assert "4 of 5 recordings saved" in out
+    assert "damaged.mp3 was skipped" in err and "notes.txt" not in err
+
+    (calls / "damaged.mp3").unlink()
+    assert cli.main(["clean", str(calls), str(tmp_path / "again")]) == 0
+
+
+@pytest.mark.parametrize(
+    "output, message",
+    [
+        ("calls", "choose another output folder"),
+        ("taken.wav", "the output must be a folder too"),
+        ("clean", "no audio files in calls"),
+    ],
+)
+def test_cli_clean_folder_checks_first(output, message, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("calls").mkdir()
+    Path("calls/notes.txt").write_text("nothing recorded")
+    Path("taken.wav").write_bytes(b"")
+    monkeypatch.setattr(runtime, "hf_hub_download", lambda **kw: pytest.fail("downloaded a model"))
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["clean", "calls", output])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
 
 
 @pytest.fixture

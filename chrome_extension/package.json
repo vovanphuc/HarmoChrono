@@ -1,14 +1,15 @@
 {
   "name": "harmochrono-studio-extension",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "sync-ort": "mkdir -p vendor/ort && cp node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm vendor/ort/",
     "dev:models": "node scripts/dev_model_server.mjs",
     "pack:cws": "node scripts/pack_cws.mjs",
-    "test": "node tests/e2e/offline_pass.mjs && node tests/e2e/stream_reset.mjs && node tests/e2e/worklet_timing.mjs",
+    "test": "node tests/e2e/offline_pass.mjs && node tests/e2e/stream_reset.mjs && node tests/e2e/worklet_timing.mjs && node tests/e2e/voice_sample.mjs",
     "test:e2e": "node tests/e2e/run_e2e_chrome.mjs",
+    "test:panel": "node tests/e2e/extension_panel.mjs",
     "test:extension": "node tests/e2e/extension_files.mjs"
   },
   "dependencies": {
