@@ -665,7 +665,12 @@ function renderState(st) {
   ui.telRtf.className =
     "tel-v mono " + (!t.rtf ? "" : t.rtf <= 0.65 ? "good" : t.rtf <= 0.85 ? "warn" : "bad");
 
-  const warning = explain(st.lastError) || (t.overloadWarning ? tr("highLoad") : "");
+  if (st.karaokeFallback) {
+    ui.telBackend.textContent = tr("karaokeLite");
+    ui.telDelay.textContent = "–";
+  }
+  const warning = explain(st.lastError) ||
+    (st.karaokeFallback ? tr("karaokeLiteHint") : t.overloadWarning ? tr("highLoad") : "");
   const cpu = (st.modelLoaded?.provider || t.provider) === "wasm";
   const needsGpuHelp = desktopLinux && (st.modelLoaded ? cpu : st.deviceInfo?.webgpu === false);
   $("gpu-help").hidden = !needsGpuHelp;

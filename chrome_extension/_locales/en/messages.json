@@ -771,6 +771,12 @@
   "benchError": {
     "message": "Benchmark error: $1"
   },
+  "karaokeLite": {
+    "message": "Karaoke Lite"
+  },
+  "karaokeLiteHint": {
+    "message": "The model couldn’t keep up. Karaoke Lite reduces centered vocals in stereo. It can also soften instruments. Toggle off and on to retry the model."
+  },
   "highLoad": {
     "message": "High processing load. Try a lighter model."
   },

@@ -57,6 +57,7 @@ const engineState = {
   vocalGain: 0.0,
   musicGain: 1.0,
   sepPreset: "karaoke",
+  karaokeFallback: false,
   compareOriginal: false,
   replaying: null, // null | "proc" | "orig" | "enroll"
   failSafe: false,
@@ -161,6 +162,19 @@ function stopKeepalive() {
   }
 }
 
+function liveKaraoke() {
+  return engineState.capturing && engineState.enabled && !engineState.failSafe &&
+    engineState.modelLoaded?.kind === "sep" && engineState.mode === "music_sep" &&
+    engineState.sepPreset === "karaoke" && engineState.vocalGain === 0 && engineState.musicGain === 1;
+}
+
+function clearLiveTelemetry() {
+  Object.assign(engineState.telemetry, {
+    bufferMs: 0, rtf: 0, hopP50Ms: 0, hopP95Ms: 0, blockP50Ms: 0, sessionP95: 0, sessionP99: 0,
+    sessionRtf: 0, blocksProcessed: 0, droppedBlocks: 0, pathMs: null, underruns: 0, overloadWarning: false,
+  });
+}
+
 function ensureWorker() {
   if (worker) return worker;
   worker = new Worker(chrome.runtime.getURL("workers/inference_worker.js"), { type: "module" });
@@ -174,6 +188,7 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_telemetry") {
+      if (engineState.karaokeFallback) return;
       Object.assign(engineState.telemetry, {
         algorithmicDelayMs: msg.algorithmicDelayMs,
         hopP50Ms: msg.hopP50Ms,
@@ -197,6 +212,18 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_overload") {
+      if (!engineState.capturing || !engineState.enabled || engineState.failSafe ||
+          engineState.karaokeFallback || fileJob) return;
+      if (liveKaraoke()) {
+        // Stop queueing inference first. Discard pending blocks and recurrent
+        // state so changing presets or toggling power retries a clean model.
+        engineState.karaokeFallback = true;
+        clearLiveTelemetry();
+        pushWorkletParams();
+        workerRpc({ type: "reset" }).catch(() => {});
+        broadcastState();
+        return;
+      }
       engineState.failSafe = true;
       engineState.lastError = userError("errorOverloaded", msg.rtf).message;
       if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
@@ -204,6 +231,7 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_error") {
+      engineState.karaokeFallback = false;
       engineState.failSafe = true;
       engineState.lastError = userError("errorInference", msg.error).message;
       if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
@@ -211,6 +239,7 @@ function ensureWorker() {
     }
   };
   worker.onerror = (err) => {
+    engineState.karaokeFallback = false;
     engineState.failSafe = true;
     engineState.lastError = userError("errorWorker", err.message || "unknown").message;
     if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
@@ -368,8 +397,8 @@ async function stopCapture() {
   engineState.telemetry.rmsOut = 0;
   engineState.telemetry.peakIn = 0;
   engineState.telemetry.peakOut = 0;
-  Object.assign(engineState.telemetry, {bufferMs:0, rtf:0, hopP50Ms:0, hopP95Ms:0, sessionP95:0, sessionP99:0,
-    sessionRtf:0, blocksProcessed:0, droppedBlocks:0, pathMs:null, underruns:0, overloadWarning:false});
+  engineState.karaokeFallback = false;
+  clearLiveTelemetry();
   broadcastState();
 }
 
@@ -378,9 +407,11 @@ function pushWorkletParams(extra = {}) {
   if (engineState.modelLoaded?.kind === "tse" && engineState.tse.modeSign !== 0 && !engineState.tse.enrolled) {
     engineState.enabled = false;
   }
+  if (!liveKaraoke()) engineState.karaokeFallback = false;
   if (!workletNode) return;
   workletNode.port.postMessage({
     type: "params",
+    karaokeFallback: engineState.karaokeFallback,
     enabled: engineState.enabled && !!engineState.modelLoaded,
     mode: engineState.mode,
     wet: engineState.wet,
@@ -428,7 +459,7 @@ async function loadModelInEngine(modelId) {
   engineState.enabled = false;
   engineState.compareOriginal = false;
   pushWorkletParams();
-  Object.assign(engineState.telemetry, { rtf:0, hopP50Ms:0, hopP95Ms:0, blocksProcessed:0, droppedBlocks:0, sessionRtf:0, sessionP95:0, sessionP99:0, pathMs:null, overloadWarning:false });
+  clearLiveTelemetry();
   engineState.lastError = null;
   engineState.failSafe = false;
   broadcastState();

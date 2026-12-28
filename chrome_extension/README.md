@@ -53,6 +53,12 @@ The gear opens Settings for model management, device recommendations and benchma
   - Silent `0.0`-gain keepalive oscillator while capturing prevents MV3 `AUDIO_PLAYBACK` 30-second teardown during paused videos.
   - Session-persisted tab tracking survives Service Worker suspend; automatic recurrent state reset on tab URL navigation + manual **Reset State** button in Telemetry bar.
 
+## Live Karaoke on slower devices
+
+If Music Splitter cannot keep up with a captured tab while **Karaoke** is selected, the panel shows **Karaoke Lite** and stops sending live audio to the model. This filter reduces sound shared by the left and right channels in the vocal range. It works best with centered vocals in a stereo mix. It can also soften centered instruments and cannot separate a mono recording.
+
+Use **Hold to hear original** to compare. Turn processing off and back on to retry the full model. Changing the preset or adjusting the mix also returns to the model. Other presets still restore original audio on overload. **Files** always uses the model.
+
 ## Reading live performance
 
 Open the panel with the toolbar action on the tab you want to process. Chromium needs that invocation to grant temporary access. The extension retains COEP and omits COOP because the latter prevented the offscreen document from redeeming the service worker’s capture ID in the tested Chrome 149 configuration.

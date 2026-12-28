@@ -28,6 +28,10 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     this.wet = 1.0;            // 0..1 (Voice Clean / Voice Lock)
     this.vocalGain = 1.0;      // 0..1.5 (Music Sep)
     this.musicGain = 1.0;      // 0..1.5 (Music Sep)
+    this.karaokeFallback = false;
+    this.bassCoeff = 1 - Math.exp(-2 * Math.PI * 140 / sampleRate);
+    this.trebleCoeff = 1 - Math.exp(-2 * Math.PI * 7000 / sampleRate);
+    this.centerBass = this.centerLowPass = 0;
     this.sandboxBusy = false;  // pauses live block pushes during offline local sandbox pass
 
     // Smooth crossfade ramp (0 = live passthrough, 1 = processed ring output)
@@ -90,6 +94,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     this.ringA.reset();
     this.ringB.reset();
     this.limiter.reset();
+    this.centerBass = this.centerLowPass = 0;
     this.inFill = 0;
     this.primed = false;
     this.leadIn = 0;
@@ -128,6 +133,11 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
             }
           }
         }
+        if (typeof msg.karaokeFallback === "boolean" && msg.karaokeFallback !== this.karaokeFallback) {
+          this.karaokeFallback = msg.karaokeFallback;
+          this._resetStreams();
+          this.activeMix = 0;
+        }
         if (typeof msg.compareOriginal === "boolean") this.compareOriginal = msg.compareOriginal;
         if (typeof msg.mode === "string") this.mode = msg.mode;
         if (typeof msg.wet === "number") this.wet = Math.max(0, Math.min(1, msg.wet));
@@ -142,6 +152,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
         }
         break;
       case "fail_safe":
+        this.karaokeFallback = false;
         this.failSafeActive = true;
         this._resetStreams();
         break;
@@ -172,7 +183,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
 
   _onWorkerMessage(msg) {
     if (!msg || msg.type !== "block_out") return;
-    if (!this.enabled || this.failSafeActive || this.sandboxBusy) return;
+    if (!this.enabled || this.failSafeActive || this.sandboxBusy || this.karaokeFallback) return;
     // Cap ring backlog strictly (max blockSamples + prebuffer + 120ms) so latency can NEVER grow unbounded!
     const maxAllowed = this.blockSamples + this.targetPrebufferSamples + Math.round(0.12 * this.ctxRate);
     if (this.ringA.available > maxAllowed) {
@@ -196,6 +207,19 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     }
   }
 
+  // Reduce the vocal band shared by both channels. Leave the stereo difference
+  // and most of the bass intact, and retain some center so mono never cancels.
+  _renderKaraoke(inL, inR, n) {
+    for (let i = 0; i < n; i++) {
+      const mid = (inL[i] + inR[i]) * 0.5;
+      this.centerBass += this.bassCoeff * (mid - this.centerBass);
+      this.centerLowPass += this.trebleCoeff * (mid - this.centerLowPass);
+      const cut = this.compareOriginal ? 0 : 0.9 * (this.centerLowPass - this.centerBass);
+      this._qMixL[i] = inL[i] - cut;
+      this._qMixR[i] = inR[i] - cut;
+    }
+  }
+
   process(inputs, outputs) {
     const input = inputs[0];
     const output = outputs[0];
@@ -214,7 +238,8 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     const inR = input[1] || input[0];
 
     // 1. Feed worker when active and healthy
-    if (this.enabled && !this.failSafeActive && !this.sandboxBusy && this.workerPort) {
+    const live = this.enabled && !this.failSafeActive && !this.sandboxBusy;
+    if (live && !this.karaokeFallback && this.workerPort) {
       let off = 0;
       while (off < n) {
         const take = Math.min(n - off, this.blockSamples - this.inFill);
@@ -240,7 +265,10 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
       if (!this.leadIn) this.primed = true;
     }
     let haveProcessed = false;
-    if (this.enabled && !this.failSafeActive && !this.sandboxBusy && this.primed) {
+    if (live && this.karaokeFallback) {
+      this._renderKaraoke(inL, inR, n);
+      haveProcessed = true;
+    } else if (live && this.primed) {
       if (this.ringA.available >= n && this.ringB.available >= n) {
         this.ringA.popInto(this._qAL, this._qAR, n);
         this.ringB.popInto(this._qBL, this._qBR, n);
@@ -276,15 +304,6 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
             this._qMixR[i] = w * pR + d * oR;
           }
         }
-
-        // Transparent soft-knee peak limiter (prevents clipping at 150% stem gain)
-        const limGain = this.limiter.processInPlace(this._qMixL, this._qMixR);
-        if (limGain < this._minLimGain) this._minLimGain = limGain;
-
-        // Append exact time-aligned A/B pair into volatile 5-second replay buffer
-        if (!this.replayPaused) {
-          this.replay.append(this._qOrigL, this._qOrigR, this._qMixL, this._qMixR, n);
-        }
       } else {
         this.totalUnderruns += 1;
         this.consecutiveUnderruns += 1;
@@ -296,6 +315,17 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     } else if (!this.replayPaused) {
       // Even in standby / bypass, keep the volatile buffer rolling so a voice sample can be taken anytime.
       this.replay.append(inL, inR, inL, inR, n);
+    }
+
+    if (haveProcessed) {
+      const limGain = this.limiter.processInPlace(this._qMixL, this._qMixR);
+      if (limGain < this._minLimGain) this._minLimGain = limGain;
+      if (!this.replayPaused) {
+        // The local filter has no model delay. Pair its output with the live input.
+        const origL = this.karaokeFallback ? inL : this._qOrigL;
+        const origR = this.karaokeFallback ? inR : this._qOrigR;
+        this.replay.append(origL, origR, this._qMixL, this._qMixR, n);
+      }
     }
 
     // Smooth click-free crossfade between live passthrough and processed audio
