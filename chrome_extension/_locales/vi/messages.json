@@ -622,6 +622,12 @@
   "benchError": {
     "message": "Lỗi khi đo: $1"
   },
+  "karaokeLite": {
+    "message": "Karaoke nhẹ"
+  },
+  "karaokeLiteHint": {
+    "message": "Model xử lý không kịp. Karaoke nhẹ giảm giọng hát ở giữa bản stereo và có thể làm nhỏ tiếng nhạc cụ. Tắt rồi bật lại để thử lại model."
+  },
   "highLoad": {
     "message": "Máy đang quá tải. Hãy thử model nhẹ hơn."
   },
