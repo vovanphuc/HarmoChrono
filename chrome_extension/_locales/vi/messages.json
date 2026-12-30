@@ -622,6 +622,18 @@
   "benchError": {
     "message": "Lỗi khi đo: $1"
   },
+  "karaokeLite": {
+    "message": "Karaoke nhẹ"
+  },
+  "karaokeLiteHint": {
+    "message": "Karaoke nhẹ giảm giọng hát ở giữa bản stereo. Chế độ này có thể làm nhỏ cả tiếng nhạc cụ và không tách được giọng hát trong bản mono."
+  },
+  "tryKaraokeLite": {
+    "message": "Thử Karaoke nhẹ"
+  },
+  "karaokeLiteRetry": {
+    "message": "Tắt rồi bật lại để thử dùng model đầy đủ."
+  },
   "highLoad": {
     "message": "Máy đang quá tải. Hãy thử model nhẹ hơn."
   },

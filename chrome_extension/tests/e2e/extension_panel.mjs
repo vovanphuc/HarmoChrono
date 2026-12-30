@@ -170,6 +170,27 @@ async function check(language) {
     await run(`document.getElementById("btn-stop").click()`);
     await until(`document.getElementById("capture-badge").textContent === ${JSON.stringify(text("readyToCapture"))}`, 10, "the end of the capture");
     server.close();
+
+    // Send the two live states from another extension page without downloading a model.
+    // The badge must identify Lite even when the transient alert and Performance are hidden.
+    const sender = await browser.openPanel();
+    const publish = (state) => sender.run(`(async () => {
+      const { state } = await chrome.runtime.sendMessage({ target: "offscreen", type: "get_state" });
+      Object.assign(state, { capturing: true, enabled: true, mode: "music_sep",
+        modelLoaded: { id: "sep_base_48k_b8", kind: "sep" } }, ${JSON.stringify(state)});
+      await chrome.runtime.sendMessage({ type: "engine_state", state });
+    })()`);
+    await publish({ failSafe: true, karaokeLiteAvailable: true });
+    await until('document.getElementById("btn-try-karaoke-lite").offsetWidth > 0', 5, "the Lite offer");
+    assert.equal(await shown("btn-try-karaoke-lite"), text("tryKaraokeLite"));
+    assert.equal(await shown("capture-badge"), text("liveOriginal"));
+    await publish({ karaokeFallback: true });
+    await until('document.getElementById("karaoke-lite-offer").hidden', 5, "the active filter");
+    assert.equal(await shown("capture-badge"), text("liveTool", text("karaokeLite")));
+    assert.equal(await shown("tel-backend"), text("karaokeLite"));
+    assert.equal(await shown("quick-tip"), text("karaokeLiteRetry"));
+    assert.equal(await shown("alert-box"), "");
+    assert(await run("document.documentElement.scrollWidth <= innerWidth"));
     assert.deepEqual(problems, [], "errors in the page");
     console.log(`PASS side panel in ${language}: text, engine, errors, WebM${mp4 ? ", MP4" : ""}, silent, broken and long files, voice sample from a tab`);
   } finally {

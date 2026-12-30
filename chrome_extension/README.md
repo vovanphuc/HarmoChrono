@@ -1,4 +1,4 @@
-# HarmoChrono Studio v1.2.1 for Chrome
+# HarmoChrono Studio v1.2.2 for Chrome
 
 > Clean voices. Isolate speakers. Separate music. All in real time, right in your browser.
 
@@ -53,6 +53,14 @@ The gear opens Settings for model management, device recommendations and benchma
   - Silent `0.0`-gain keepalive oscillator while capturing prevents MV3 `AUDIO_PLAYBACK` 30-second teardown during paused videos.
   - Session-persisted tab tracking survives Service Worker suspend; automatic recurrent state reset on tab URL navigation + manual **Reset State** button in Telemetry bar.
 
+## Live Karaoke on slower devices
+
+If Music Splitter cannot keep up with a captured tab, Studio restores the original audio. With the **Karaoke** preset selected, you can then choose **Try Karaoke Lite**. Each overload requires a new choice.
+
+The **Live · Karaoke Lite** badge means a local filter is reducing sound shared by both stereo channels in the vocal range. It can also soften centered instruments and cannot separate vocals in mono. Use **Hold to hear original** to compare.
+
+Turn processing off and back on to retry the full model. Changing the preset or adjusting the mix also returns to the model. **Files** always uses the model. Live audio returns to Lite when file processing finishes.
+
 ## Reading live performance
 
 Open the panel with the toolbar action on the tab you want to process. Chromium needs that invocation to grant temporary access. The extension retains COEP and omits COOP because the latter prevented the offscreen document from redeeming the service worker’s capture ID in the tested Chrome 149 configuration.
@@ -83,11 +91,11 @@ Reopen Studio, load the same model and run **Settings → Device → Benchmark**
 The packaging command uses `zip` and Python 3. The full browser suite also requires Chrome and local test weights under `.bench_models/`. `npm test` needs neither, `npm run test:panel` needs Chrome only.
 
 ```bash
-npm test                 # Local file segments, stream reset, worklet timing and voice sample in Node.js
+npm test                 # Local files, stream reset, Karaoke Lite, worklet timing and voice samples in Node.js
 npm run test:panel       # Opens the side panel in Chrome in every language: text, errors, sound and video files
 npm run test:e2e         # Automated real Chrome 144 E2E test (DSP + QA + IDB + Voice Clean + Stereo Sep + Side Panel UI)
 npm run test:extension   # Loads the unpacked extension and processes a long file. Downloads one model
-npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.1.zip)
+npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.2.zip)
 ```
 
 ## Translate the side panel

@@ -43,6 +43,9 @@ let fileJob = null; // { timer, ctx }
 // Volatile RAM-only Voice Lock enrollment clip (never persisted to disk/storage; zeroed on clear/stop)
 let volatileEnrollClip = null; // { left: Float32Array, right: Float32Array, sampleRate: number, source: string }
 
+// The live model could not keep up in Karaoke, and Karaoke Lite was not used yet.
+let karaokeOverloaded = false;
+
 const engineState = {
   capturing: false,
   tabId: null,
@@ -57,6 +60,8 @@ const engineState = {
   vocalGain: 0.0,
   musicGain: 1.0,
   sepPreset: "karaoke",
+  karaokeLiteAvailable: false,
+  karaokeFallback: false,
   compareOriginal: false,
   replaying: null, // null | "proc" | "orig" | "enroll"
   failSafe: false,
@@ -161,6 +166,42 @@ function stopKeepalive() {
   }
 }
 
+function liveKaraoke() {
+  return engineState.capturing && engineState.enabled &&
+    engineState.modelLoaded?.kind === "sep" && engineState.mode === "music_sep" &&
+    engineState.sepPreset === "karaoke" && engineState.vocalGain === 0 && engineState.musicGain === 1;
+}
+
+function bypassLive(error, offerLite = false) {
+  karaokeOverloaded = offerLite;
+  engineState.karaokeLiteAvailable = offerLite;
+  engineState.karaokeFallback = false;
+  engineState.compareOriginal = false;
+  engineState.failSafe = true;
+  engineState.lastError = error.message;
+  workletNode?.port.postMessage({ type: "fail_safe" });
+  broadcastState();
+}
+
+function endBypass() {
+  if (engineState.failSafe) {
+    // The worklet has a flag of its own. Its meters only count while both agree.
+    workletNode?.port.postMessage({ type: "configure" });
+    clearLiveTelemetry();
+  }
+  karaokeOverloaded = false;
+  engineState.karaokeLiteAvailable = false;
+  engineState.failSafe = false;
+  engineState.lastError = null;
+}
+
+function clearLiveTelemetry() {
+  Object.assign(engineState.telemetry, {
+    bufferMs: 0, rtf: 0, hopP50Ms: 0, hopP95Ms: 0, blockP50Ms: 0, sessionP95: 0, sessionP99: 0,
+    sessionRtf: 0, blocksProcessed: 0, droppedBlocks: 0, pathMs: null, underruns: 0, overloadWarning: false,
+  });
+}
+
 function ensureWorker() {
   if (worker) return worker;
   worker = new Worker(chrome.runtime.getURL("workers/inference_worker.js"), { type: "module" });
@@ -174,6 +215,7 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_telemetry") {
+      if (engineState.karaokeFallback || engineState.failSafe) return;
       Object.assign(engineState.telemetry, {
         algorithmicDelayMs: msg.algorithmicDelayMs,
         hopP50Ms: msg.hopP50Ms,
@@ -197,25 +239,21 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_overload") {
-      engineState.failSafe = true;
-      engineState.lastError = userError("errorOverloaded", msg.rtf).message;
-      if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
-      broadcastState();
+      if (!engineState.capturing || !engineState.enabled || engineState.failSafe ||
+          engineState.karaokeFallback || fileJob) return;
+      const offerLite = liveKaraoke();
+      bypassLive(userError("errorOverloaded", msg.rtf), offerLite);
+      // Invalidate pending blocks before either a retry or an explicit switch to Lite.
+      if (offerLite) workerRpc({ type: "reset" }).catch(() => {});
       return;
     }
     if (msg.type === "worker_error") {
-      engineState.failSafe = true;
-      engineState.lastError = userError("errorInference", msg.error).message;
-      if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
-      broadcastState();
+      bypassLive(userError("errorInference", msg.error));
     }
   };
   worker.onerror = (err) => {
-    engineState.failSafe = true;
-    engineState.lastError = userError("errorWorker", err.message || "unknown").message;
-    if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
+    bypassLive(userError("errorWorker", err.message || "unknown"));
     worker = null;
-    broadcastState();
   };
   return worker;
 }
@@ -280,6 +318,8 @@ async function startCapture({ streamId, tabId, tabTitle = "", tabUrl = "" }) {
   workletNode.port.onmessage = (ev) => {
     const d = ev.data || {};
     if (d.type === "telemetry") {
+      // A meter update queued before a control change cannot undo that change.
+      if (d.failSafe !== engineState.failSafe || d.karaokeFallback !== engineState.karaokeFallback) return;
       engineState.telemetry.rmsIn = d.rmsIn;
       engineState.telemetry.rmsOut = d.rmsOut;
       engineState.telemetry.peakIn = d.peakIn ?? d.rmsIn;
@@ -292,7 +332,6 @@ async function startCapture({ streamId, tabId, tabTitle = "", tabUrl = "" }) {
         ? Math.round(d.pipelineMs + model.algorithmicDelayMs - (model.blockFrames - 1)*10) : null;
       engineState.telemetry.underruns = d.underruns;
       engineState.telemetry.limDb = d.limDb;
-      engineState.failSafe = d.failSafe;
       broadcastState();
     } else if (d.type === "replay_snapshot") {
       playAudioSnapshot(d.which, d.sampleRate, d.left, d.right);
@@ -368,8 +407,12 @@ async function stopCapture() {
   engineState.telemetry.rmsOut = 0;
   engineState.telemetry.peakIn = 0;
   engineState.telemetry.peakOut = 0;
-  Object.assign(engineState.telemetry, {bufferMs:0, rtf:0, hopP50Ms:0, hopP95Ms:0, sessionP95:0, sessionP99:0,
-    sessionRtf:0, blocksProcessed:0, droppedBlocks:0, pathMs:null, underruns:0, overloadWarning:false});
+  engineState.failSafe = false;
+  engineState.lastError = null;
+  karaokeOverloaded = false;
+  engineState.karaokeLiteAvailable = false;
+  engineState.karaokeFallback = false;
+  clearLiveTelemetry();
   broadcastState();
 }
 
@@ -378,9 +421,13 @@ function pushWorkletParams(extra = {}) {
   if (engineState.modelLoaded?.kind === "tse" && engineState.tse.modeSign !== 0 && !engineState.tse.enrolled) {
     engineState.enabled = false;
   }
+  const karaoke = liveKaraoke();
+  engineState.karaokeLiteAvailable = karaokeOverloaded && karaoke;
+  if (!karaoke) engineState.karaokeFallback = false;
   if (!workletNode) return;
   workletNode.port.postMessage({
     type: "params",
+    karaokeFallback: engineState.karaokeFallback,
     enabled: engineState.enabled && !!engineState.modelLoaded,
     mode: engineState.mode,
     wet: engineState.wet,
@@ -428,9 +475,8 @@ async function loadModelInEngine(modelId) {
   engineState.enabled = false;
   engineState.compareOriginal = false;
   pushWorkletParams();
-  Object.assign(engineState.telemetry, { rtf:0, hopP50Ms:0, hopP95Ms:0, blocksProcessed:0, droppedBlocks:0, sessionRtf:0, sessionP95:0, sessionP99:0, pathMs:null, overloadWarning:false });
-  engineState.lastError = null;
-  engineState.failSafe = false;
+  clearLiveTelemetry();
+  endBypass();
   broadcastState();
   try {
     const inputRate = audioCtx ? audioCtx.sampleRate : 48000;
@@ -599,7 +645,7 @@ async function resetStreamState({ clearReplay = false } = {}) {
   if (workletNode) {
     workletNode.port.postMessage({ type: "reset", clearReplay });
   }
-  engineState.failSafe = false;
+  clearLiveTelemetry();
   engineState.lastResetAt = Date.now();
   broadcastState();
 }
@@ -667,6 +713,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           break;
         }
 
+        case "try_karaoke_lite":
+          // Ignore a stale click if the capture, mix or error changed since the offer.
+          if (engineState.karaokeLiteAvailable && engineState.failSafe && liveKaraoke() &&
+              !fileJob && !engineState.replaying) {
+            karaokeOverloaded = false;
+            engineState.karaokeLiteAvailable = false;
+            engineState.karaokeFallback = true;
+            engineState.failSafe = false;
+            engineState.lastError = null;
+            clearLiveTelemetry();
+            pushWorkletParams();
+            broadcastState();
+          }
+          sendResponse({ ok: true, state: engineState });
+          break;
+
         case "set_params":
           if (typeof msg.enabled === "boolean") engineState.enabled = msg.enabled;
           if (typeof msg.mode === "string") engineState.mode = msg.mode;
@@ -676,11 +738,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           if (typeof msg.musicGain === "number") engineState.musicGain = msg.musicGain;
           if (typeof msg.sepPreset === "string") engineState.sepPreset = msg.sepPreset;
           if (typeof msg.compareOriginal === "boolean") engineState.compareOriginal = msg.compareOriginal;
-          if (msg.resetFailSafe) {
-            if (engineState.failSafe) workletNode?.port.postMessage({ type: "configure" });
-            engineState.failSafe = false;
-            engineState.lastError = null;
-          }
+          if (msg.resetFailSafe) endBypass();
           pushWorkletParams();
           broadcastState();
           sendResponse({ ok: true, state: engineState });
