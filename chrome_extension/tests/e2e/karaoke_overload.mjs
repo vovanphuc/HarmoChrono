@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 let onMessage, processor, worker, node;
-let sent = 0, resets = 0;
+let sent = 0, resets = 0, offline = false;
 globalThis.chrome = { runtime: {
   getURL: path => path,
   onMessage: { addListener(fn) { onMessage = fn; } },
@@ -12,7 +12,8 @@ globalThis.Worker = class {
   constructor() { worker = this; }
   postMessage({ type, reqId, spec }) {
     if (type === "reset") resets++;
-    this.onmessage({ data: { type: "reply", reqId, ok: true, data: spec } });
+    const ok = !(offline && type === "load_model");
+    this.onmessage({ data: { type: "reply", reqId, ok, data: spec, error: "offline" } });
   }
 };
 globalThis.MessageChannel = class {
@@ -201,15 +202,33 @@ try {
   worker.onmessage({ data: { type: "worker_error", error: "inference failed" } });
   assert.equal((await params({})).failSafe, true, "real errors still bypass");
   assert.equal((await tryLite()).karaokeFallback, false, "an inference error cancels the offer");
+  await params({ sepPreset: "acapella", vocalGain: 1, musicGain: 0 });
+  assert.equal((await params({ sepPreset: "karaoke", vocalGain: 0, musicGain: 1 })).karaokeLiteAvailable, false,
+    "Karaoke cannot bring back an offer that an error cancelled");
   await params({ enabled: true, resetFailSafe: true });
   overload();
-  await tryLite();
+  assert.equal((await params({ sepPreset: "acapella", vocalGain: 1, musicGain: 0 })).karaokeLiteAvailable, false);
+  assert.equal((await params({ sepPreset: "karaoke", vocalGain: 0, musicGain: 1 })).karaokeLiteAvailable, true,
+    "the offer returns with the Karaoke preset");
+  assert.equal((await tryLite()).karaokeFallback, true);
   render(15);
   assert.equal((await params({ vocalGain: 0.3 })).karaokeFallback, false, "adjusting the mix exits Lite");
   checkTransition("change mix");
-  await params({ vocalGain: 0 });
+  assert.equal((await params({ vocalGain: 0 })).karaokeLiteAvailable, false, "an offer counts once");
   overload();
   assert.equal((await send("get_state")).karaokeLiteAvailable, true);
+
+  // The original audio plays on while another model loads, so its meters must keep moving.
+  offline = true;
+  await assert.rejects(send("load_model", { modelId: "se_base_16k_b8" }), /offline/);
+  offline = false;
+  const { telemetry } = await send("get_state");
+  telemetry.rmsIn = -1;
+  render(30);
+  assert(telemetry.rmsIn > 0, "meters run after a failed load");
+  assert.deepEqual(outL, left);
+  assert.equal((await params({ sepPreset: "karaoke", vocalGain: 0, musicGain: 1 })).karaokeLiteAvailable, false,
+    "loading a model ends the offer");
 } finally {
   await send("stop_capture");
 }

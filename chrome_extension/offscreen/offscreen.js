@@ -43,6 +43,9 @@ let fileJob = null; // { timer, ctx }
 // Volatile RAM-only Voice Lock enrollment clip (never persisted to disk/storage; zeroed on clear/stop)
 let volatileEnrollClip = null; // { left: Float32Array, right: Float32Array, sampleRate: number, source: string }
 
+// The live model could not keep up in Karaoke, and Karaoke Lite was not used yet.
+let karaokeOverloaded = false;
+
 const engineState = {
   capturing: false,
   tabId: null,
@@ -170,6 +173,7 @@ function liveKaraoke() {
 }
 
 function bypassLive(error, offerLite = false) {
+  karaokeOverloaded = offerLite;
   engineState.karaokeLiteAvailable = offerLite;
   engineState.karaokeFallback = false;
   engineState.compareOriginal = false;
@@ -177,6 +181,18 @@ function bypassLive(error, offerLite = false) {
   engineState.lastError = error.message;
   workletNode?.port.postMessage({ type: "fail_safe" });
   broadcastState();
+}
+
+function endBypass() {
+  if (engineState.failSafe) {
+    // The worklet has a flag of its own. Its meters only count while both agree.
+    workletNode?.port.postMessage({ type: "configure" });
+    clearLiveTelemetry();
+  }
+  karaokeOverloaded = false;
+  engineState.karaokeLiteAvailable = false;
+  engineState.failSafe = false;
+  engineState.lastError = null;
 }
 
 function clearLiveTelemetry() {
@@ -393,6 +409,7 @@ async function stopCapture() {
   engineState.telemetry.peakOut = 0;
   engineState.failSafe = false;
   engineState.lastError = null;
+  karaokeOverloaded = false;
   engineState.karaokeLiteAvailable = false;
   engineState.karaokeFallback = false;
   clearLiveTelemetry();
@@ -404,10 +421,9 @@ function pushWorkletParams(extra = {}) {
   if (engineState.modelLoaded?.kind === "tse" && engineState.tse.modeSign !== 0 && !engineState.tse.enrolled) {
     engineState.enabled = false;
   }
-  if (!liveKaraoke()) {
-    engineState.karaokeLiteAvailable = false;
-    engineState.karaokeFallback = false;
-  }
+  const karaoke = liveKaraoke();
+  engineState.karaokeLiteAvailable = karaokeOverloaded && karaoke;
+  if (!karaoke) engineState.karaokeFallback = false;
   if (!workletNode) return;
   workletNode.port.postMessage({
     type: "params",
@@ -460,8 +476,7 @@ async function loadModelInEngine(modelId) {
   engineState.compareOriginal = false;
   pushWorkletParams();
   clearLiveTelemetry();
-  engineState.lastError = null;
-  engineState.failSafe = false;
+  endBypass();
   broadcastState();
   try {
     const inputRate = audioCtx ? audioCtx.sampleRate : 48000;
@@ -702,6 +717,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           // Ignore a stale click if the capture, mix or error changed since the offer.
           if (engineState.karaokeLiteAvailable && engineState.failSafe && liveKaraoke() &&
               !fileJob && !engineState.replaying) {
+            karaokeOverloaded = false;
             engineState.karaokeLiteAvailable = false;
             engineState.karaokeFallback = true;
             engineState.failSafe = false;
@@ -722,15 +738,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           if (typeof msg.musicGain === "number") engineState.musicGain = msg.musicGain;
           if (typeof msg.sepPreset === "string") engineState.sepPreset = msg.sepPreset;
           if (typeof msg.compareOriginal === "boolean") engineState.compareOriginal = msg.compareOriginal;
-          if (msg.resetFailSafe) {
-            if (engineState.failSafe) {
-              workletNode?.port.postMessage({ type: "configure" });
-              clearLiveTelemetry();
-            }
-            engineState.karaokeLiteAvailable = false;
-            engineState.failSafe = false;
-            engineState.lastError = null;
-          }
+          if (msg.resetFailSafe) endBypass();
           pushWorkletParams();
           broadcastState();
           sendResponse({ ok: true, state: engineState });

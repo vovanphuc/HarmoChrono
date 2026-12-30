@@ -1,6 +1,6 @@
 # HarmoChrono Studio — Chrome Web Store Submission Sheet
 
-> Ready-to-paste copy and checklist for the Chrome Web Store Developer Dashboard (**Package:** `dist/harmochrono-studio-v1.2.1.zip`).
+> Ready-to-paste copy and checklist for the Chrome Web Store Developer Dashboard (**Package:** `dist/harmochrono-studio-v1.2.2.zip`).
 >
 > **Important pre-submit check:** Push the latest `chrome_extension/PRIVACY.md` to GitHub `main` **before** clicking *Submit for review*, so the public Privacy Policy URL matches the narrowed `host_permissions` in `manifest.json`.
 
@@ -8,7 +8,7 @@
 
 ## 1. Upload Package
 
-- **ZIP file:** `chrome_extension/dist/harmochrono-studio-v1.2.1.zip` (`~5.10 MB`, Manifest V3, all `onnxruntime-web` JS/WASM/Worker files bundled locally)
+- **ZIP file:** `chrome_extension/dist/harmochrono-studio-v1.2.2.zip` (`~5.10 MB`, Manifest V3, all `onnxruntime-web` JS/WASM/Worker files bundled locally)
 
 ---
 

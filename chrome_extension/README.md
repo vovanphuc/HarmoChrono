@@ -1,4 +1,4 @@
-# HarmoChrono Studio v1.2.1 for Chrome
+# HarmoChrono Studio v1.2.2 for Chrome
 
 > Clean voices. Isolate speakers. Separate music. All in real time, right in your browser.
 
@@ -95,7 +95,7 @@ npm test                 # Local files, stream reset, Karaoke Lite, worklet timi
 npm run test:panel       # Opens the side panel in Chrome in every language: text, errors, sound and video files
 npm run test:e2e         # Automated real Chrome 144 E2E test (DSP + QA + IDB + Voice Clean + Stereo Sep + Side Panel UI)
 npm run test:extension   # Loads the unpacked extension and processes a long file. Downloads one model
-npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.1.zip)
+npm run pack:cws         # Build & policy-verify Chrome Web Store ZIP (dist/harmochrono-studio-v1.2.2.zip)
 ```
 
 ## Translate the side panel
