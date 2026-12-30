@@ -55,9 +55,11 @@ The gear opens Settings for model management, device recommendations and benchma
 
 ## Live Karaoke on slower devices
 
-If Music Splitter cannot keep up with a captured tab while **Karaoke** is selected, the panel shows **Karaoke Lite** and stops sending live audio to the model. This filter reduces sound shared by the left and right channels in the vocal range. It works best with centered vocals in a stereo mix. It can also soften centered instruments and cannot separate a mono recording.
+If Music Splitter cannot keep up with a captured tab, Studio restores the original audio. With the **Karaoke** preset selected, you can then choose **Try Karaoke Lite**. Each overload requires a new choice.
 
-Use **Hold to hear original** to compare. Turn processing off and back on to retry the full model. Changing the preset or adjusting the mix also returns to the model. Other presets still restore original audio on overload. **Files** always uses the model.
+The **Live · Karaoke Lite** badge means a local filter is reducing sound shared by both stereo channels in the vocal range. It can also soften centered instruments and cannot separate vocals in mono. Use **Hold to hear original** to compare.
+
+Turn processing off and back on to retry the full model. Changing the preset or adjusting the mix also returns to the model. **Files** always uses the model. Live audio returns to Lite when file processing finishes.
 
 ## Reading live performance
 
@@ -89,7 +91,7 @@ Reopen Studio, load the same model and run **Settings → Device → Benchmark**
 The packaging command uses `zip` and Python 3. The full browser suite also requires Chrome and local test weights under `.bench_models/`. `npm test` needs neither, `npm run test:panel` needs Chrome only.
 
 ```bash
-npm test                 # Local file segments, stream reset, worklet timing and voice sample in Node.js
+npm test                 # Local files, stream reset, Karaoke Lite, worklet timing and voice samples in Node.js
 npm run test:panel       # Opens the side panel in Chrome in every language: text, errors, sound and video files
 npm run test:e2e         # Automated real Chrome 144 E2E test (DSP + QA + IDB + Voice Clean + Stereo Sep + Side Panel UI)
 npm run test:extension   # Loads the unpacked extension and processes a long file. Downloads one model

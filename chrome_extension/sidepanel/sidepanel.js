@@ -53,6 +53,8 @@ const ui = {
   meterIn: $("meter-in"),
   meterOut: $("meter-out"),
   alertBox: $("alert-box"),
+  liteOffer: $("karaoke-lite-offer"),
+  btnTryLite: $("btn-try-karaoke-lite"),
 
   modeTabs: Array.from(document.querySelectorAll(".mode-tab")),
   panelVoiceClean: $("panel-voice-clean"),
@@ -425,7 +427,7 @@ function renderCacheBadges() {
     const canEnable = !needsVoice(entry) && currentState?.capturing && (!currentState.enabled || currentState.failSafe);
     badge.textContent = active ? tr("loaded") : cached ? tr("onDevice") : tr("aboutMb", Math.ceil(size));
     badge.className = "badge" + (active || cached ? " ok" : "");
-    const name = toolNames[entry.mode];
+    const name = active && currentState.karaokeFallback ? tr("karaokeLite") : toolNames[entry.mode];
     btn.textContent = pendingModel === id ? tr("preparing") : active ? tr(canEnable ? "turnOnTool" : "toolReady", name)
       : tr(cached ? "loadTool" : "downloadTool", name);
     btn.disabled = busy || (active && !canEnable);
@@ -441,6 +443,7 @@ function renderCacheBadges() {
   ui.btnTseUpload.disabled = sandboxBusy;
   ui.btnTseGrab.title = tr(currentState?.capturing ? "grabReady" : "grabFirst");
   ui.btnPower.disabled = busy || !currentState?.capturing || !loaded || needsVoice(getModelEntry(loaded));
+  ui.btnTryLite.disabled = busy || !!currentState?.replaying;
   if (currentState?.capturing && needsVoice(getModelEntry(loaded))) {
     $("quick-tip").textContent = tr("tipNeedsVoice");
   }
@@ -619,11 +622,12 @@ function renderState(st) {
 
   ui.btnCapture.classList.toggle("hidden", st.capturing);
   ui.btnStop.classList.toggle("hidden", !st.capturing);
-  const activeTool = toolNames[getModelEntry(st.modelLoaded?.id)?.mode] || tr("audio");
+  ui.liteOffer.hidden = !st.karaokeLiteAvailable;
+  const activeTool = st.karaokeFallback ? tr("karaokeLite") : toolNames[getModelEntry(st.modelLoaded?.id)?.mode] || tr("audio");
   ui.captureBadge.textContent = st.replaying ? tr("replayOf", tr({ proc: "processed", orig: "original", enroll: "speakerSample" }[st.replaying]))
-    : !st.capturing ? tr("readyToCapture") : isOn ? tr("liveTool", activeTool) : tr("liveOriginal");
+    : !st.capturing ? tr("readyToCapture") : isOn && !sandboxBusy ? tr("liveTool", activeTool) : tr("liveOriginal");
   $("quick-tip").textContent = tr(!st.capturing ? "tipCapture" : st.failSafe ? "tipFailSafe" : !st.modelLoaded ? "tipLoadModel"
-    : isOn ? "tipSwitchOff" : "tipSwitchOn", activeTool);
+    : st.karaokeFallback ? "karaokeLiteRetry" : isOn ? "tipSwitchOff" : "tipSwitchOn", activeTool);
   ui.btnReplayOrig.setAttribute("aria-pressed", String(st.replaying === "orig"));
   ui.btnReplayProc.setAttribute("aria-pressed", String(st.replaying === "proc"));
   if (!isOn || st.replaying) releaseCompare();
@@ -669,8 +673,7 @@ function renderState(st) {
     ui.telBackend.textContent = tr("karaokeLite");
     ui.telDelay.textContent = "–";
   }
-  const warning = explain(st.lastError) ||
-    (st.karaokeFallback ? tr("karaokeLiteHint") : t.overloadWarning ? tr("highLoad") : "");
+  const warning = explain(st.lastError) || (t.overloadWarning ? tr("highLoad") : "");
   const cpu = (st.modelLoaded?.provider || t.provider) === "wasm";
   const needsGpuHelp = desktopLinux && (st.modelLoaded ? cpu : st.deviceInfo?.webgpu === false);
   $("gpu-help").hidden = !needsGpuHelp;
@@ -1129,6 +1132,12 @@ ui.btnStop.addEventListener("click", async () => {
   const resp = await bgRpc({ type: "stop_capture" });
   showAlert(resp?.ok ? "" : explain(resp?.error) || tr("couldNotStop"));
   if (resp?.state) renderState(resp.state);
+});
+
+ui.btnTryLite.addEventListener("click", async () => {
+  const resp = await offscreenRpc({ type: "try_karaoke_lite" });
+  if (resp?.state) renderState(resp.state);
+  else if (resp?.error) showAlert(explain(resp.error));
 });
 
 ui.btnPower.addEventListener("click", async () => {

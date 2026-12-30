@@ -60,6 +60,7 @@ p,.muted,.trust{color:var(--soft)}
 #btn-stop:hover{background:#ffffff17}
 #quick-tip{text-align:center;margin-top:10px;font-size:12px;color:#becfce;line-height:1.45}
 .alert,.qa-box,.bench-box,.sandbox-status:not(:empty){padding:11px 13px;background:#eeeae0;color:#695529;border-radius:8px;margin-top:12px;font-size:12px;overflow-wrap:anywhere}
+#karaoke-lite-offer{display:grid;gap:8px;margin-top:10px;font-size:12px}
 .mode-tabs{display:flex;justify-content:space-between;gap:5px;margin:12px 0 20px;border-bottom:1px solid var(--line)}
 .mode-tab{height:49px;position:relative;color:var(--soft);border-radius:0;gap:6px;padding:0 2px;letter-spacing:-.02em}
 .mode-tab:hover:not(:disabled),.mode-tab.active{color:var(--green);background:transparent}

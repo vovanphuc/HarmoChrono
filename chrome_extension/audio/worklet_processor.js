@@ -29,6 +29,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     this.vocalGain = 1.0;      // 0..1.5 (Music Sep)
     this.musicGain = 1.0;      // 0..1.5 (Music Sep)
     this.karaokeFallback = false;
+    this.liteAudible = false;
     this.bassCoeff = 1 - Math.exp(-2 * Math.PI * 140 / sampleRate);
     this.trebleCoeff = 1 - Math.exp(-2 * Math.PI * 7000 / sampleRate);
     this.centerBass = this.centerLowPass = 0;
@@ -93,8 +94,12 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
   _resetStreams() {
     this.ringA.reset();
     this.ringB.reset();
-    this.limiter.reset();
-    this.centerBass = this.centerLowPass = 0;
+    // Keep the filter history until its last 12 ms have faded into the live input.
+    if (!this.liteAudible) {
+      this.activeMix = 0;
+      this.limiter.reset();
+      this.centerBass = this.centerLowPass = 0;
+    }
     this.inFill = 0;
     this.primed = false;
     this.leadIn = 0;
@@ -135,8 +140,9 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
         }
         if (typeof msg.karaokeFallback === "boolean" && msg.karaokeFallback !== this.karaokeFallback) {
           this.karaokeFallback = msg.karaokeFallback;
+          if (this.karaokeFallback) this.failSafeActive = false;
+          this.totalUnderruns = 0;
           this._resetStreams();
-          this.activeMix = 0;
         }
         if (typeof msg.compareOriginal === "boolean") this.compareOriginal = msg.compareOriginal;
         if (typeof msg.mode === "string") this.mode = msg.mode;
@@ -175,6 +181,8 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
         break;
       }
       case "reset":
+        this.liteAudible = false;
+        this.totalUnderruns = 0;
         this._resetStreams();
         if (msg.clearReplay) this.replay.clear();
         break;
@@ -214,7 +222,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
       const mid = (inL[i] + inR[i]) * 0.5;
       this.centerBass += this.bassCoeff * (mid - this.centerBass);
       this.centerLowPass += this.trebleCoeff * (mid - this.centerLowPass);
-      const cut = this.compareOriginal ? 0 : 0.9 * (this.centerLowPass - this.centerBass);
+      const cut = 0.9 * (this.centerLowPass - this.centerBass);
       this._qMixL[i] = inL[i] - cut;
       this._qMixR[i] = inR[i] - cut;
     }
@@ -265,7 +273,9 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
       if (!this.leadIn) this.primed = true;
     }
     let haveProcessed = false;
-    if (live && this.karaokeFallback) {
+    const lite = live && this.karaokeFallback;
+    const renderLite = lite || this.liteAudible;
+    if (renderLite) {
       this._renderKaraoke(inL, inR, n);
       haveProcessed = true;
     } else if (live && this.primed) {
@@ -320,16 +330,13 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
     if (haveProcessed) {
       const limGain = this.limiter.processInPlace(this._qMixL, this._qMixR);
       if (limGain < this._minLimGain) this._minLimGain = limGain;
-      if (!this.replayPaused) {
-        // The local filter has no model delay. Pair its output with the live input.
-        const origL = this.karaokeFallback ? inL : this._qOrigL;
-        const origR = this.karaokeFallback ? inR : this._qOrigR;
-        this.replay.append(origL, origR, this._qMixL, this._qMixR, n);
+      if (!renderLite && !this.replayPaused) {
+        this.replay.append(this._qOrigL, this._qOrigR, this._qMixL, this._qMixR, n);
       }
     }
 
     // Smooth click-free crossfade between live passthrough and processed audio
-    const targetMix = haveProcessed ? 1.0 : 0.0;
+    const targetMix = renderLite ? Number(lite && !this.compareOriginal) : Number(haveProcessed);
     let mix = this.activeMix;
     const step = this.rampStep;
     let inSq = 0;
@@ -361,6 +368,11 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
       outSq += 0.5 * (yL * yL + yR * yR);
     }
     this.activeMix = mix;
+    this.liteAudible = renderLite && mix > 0;
+    if (renderLite && !this.replayPaused) {
+      // Lite has no model delay. Record the actual ramp, including Compare.
+      this.replay.append(inL, inR, outL, outR, n);
+    }
     this._inSq += inSq;
     this._outSq += outSq;
     this._peakIn = peakIn;
@@ -382,6 +394,7 @@ class HarmoChronoStudioProcessor extends AudioWorkletProcessor {
         bufferMs: +bufferMs.toFixed(1),
         underruns: this.totalUnderruns,
         failSafe: this.failSafeActive,
+        karaokeFallback: this.karaokeFallback,
         primed: this.primed,
         limDb: +limDb.toFixed(1),
       });

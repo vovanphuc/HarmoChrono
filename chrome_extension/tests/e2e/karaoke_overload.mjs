@@ -54,13 +54,14 @@ async function send(type, fields = {}) {
 }
 const params = fields => send("set_params", fields);
 const overload = () => worker.onmessage({ data: { type: "worker_overload", rtf: 1.982 } });
+const tryLite = () => send("try_karaoke_lite");
 const left = new Float32Array(128), right = new Float32Array(128);
 const outL = new Float32Array(128), outR = new Float32Array(128);
 function render(count) {
   for (let q = 0; q < count; q++) {
     for (let i = 0; i < left.length; i++) {
       const t = (currentFrame + i) / sampleRate;
-      const mid = 0.25 * Math.sin(2 * Math.PI * 1000 * t);
+      const mid = 0.5 * Math.cos(2 * Math.PI * 1000 * t);
       const side = 0.05 * Math.sin(2 * Math.PI * 440 * t);
       left[i] = mid + side;
       right[i] = mid - side;
@@ -68,6 +69,23 @@ function render(count) {
     node.process([[left, right]], [[outL, outR]]);
     globalThis.currentFrame += left.length;
   }
+}
+
+// The largest step in the dry stereo signal is 0.069. Include the boundary
+// between quanta, and exercise the switch near a peak of the center signal.
+function checkTransition(name) {
+  let maxStep = 0;
+  for (let q = 0; q < 15; q++) {
+    let l = outL.at(-1), r = outR.at(-1);
+    render(1);
+    for (let i = 0; i < left.length; i++) {
+      maxStep = Math.max(maxStep, Math.abs(outL[i] - l), Math.abs(outR[i] - r));
+      l = outL[i];
+      r = outR[i];
+    }
+  }
+  console.log(name, "max step", maxStep.toFixed(4));
+  assert(maxStep < 0.075, name);
 }
 
 // Compare one full second after the fade, excluding startup and model delay.
@@ -81,11 +99,29 @@ await send("start_capture", { tabId: 1 });
 try {
   await send("load_model", { modelId: "sep_base_48k_b8" });
   await params({ enabled: true, sepPreset: "karaoke", vocalGain: 0, musicGain: 1 });
+  assert.equal((await tryLite()).karaokeFallback, false, "requires a live Karaoke overload");
   render(30);
   assert.equal(sent, 1);
+  // Prime the ring, then starve it so the worklet has real underruns to clear.
+  const block = { type: "block_out", aL: left, aR: right, bL: left, bR: right };
+  node.workerPort.onmessage({ data: block });
+  render(21);
+  assert(node.totalUnderruns > 0);
   overload();
   overload();
-  const state = await params({});
+  render(24);
+  const bypass = await send("get_state");
+  assert.equal(bypass.failSafe, true);
+  assert.equal(bypass.karaokeLiteAvailable, true);
+  assert.equal(bypass.karaokeFallback, false);
+  assert.deepEqual(outL, left);
+  assert.deepEqual(outR, right);
+  assert.equal((await tryLite()).karaokeLiteAvailable, false);
+  node.port.postMessage({ type: "telemetry", failSafe: true, karaokeFallback: false, underruns: 199 });
+  const state = await send("get_state");
+  assert.equal(state.failSafe, false, "a queued meter update cannot restore bypass");
+  assert.equal(state.telemetry.underruns, 0);
+  checkTransition("enter Lite");
   render(375 * 10);
   const original = node.replay.snapshot("orig", 1);
   const processed = node.replay.snapshot("proc", 1);
@@ -98,20 +134,31 @@ try {
   assert.equal(resets, 1);
   assert.equal(sent, 1, "no further inference while overloaded");
   assert.equal(node.totalUnderruns, 0);
+  assert.equal((await send("get_state")).telemetry.underruns, 0);
   assert(Number.isFinite(midDb) && midDb < -12, "reduce the center tone without cancelling mono");
   assert(Math.abs(sideDb) < 0.01, "preserve the stereo difference");
 
   // A late block from the model must not enter the playback ring.
-  node.workerPort.onmessage({ data: { type: "block_out", aL: left, aR: right, bL: left, bR: right } });
+  node.workerPort.onmessage({ data: block });
   assert.equal(node.ringA.available, 0);
   assert.deepEqual(node.replay.snapshot("orig", 128 / sampleRate).left, left);
   assert.deepEqual(node.replay.snapshot("proc", 128 / sampleRate).left, outL);
   await params({ compareOriginal: true });
-  render(1);
+  checkTransition("hold Compare");
   assert.deepEqual(outL, left);
   assert.deepEqual(outR, right);
-  await params({ compareOriginal: false, enabled: false });
-  render(30);
+  await params({ compareOriginal: false });
+  checkTransition("release Compare");
+  assert.notDeepEqual(outL, left);
+  await send("file_begin", { sampleRate });
+  checkTransition("file bypass");
+  assert.deepEqual(outL, left);
+  await send("file_cancel");
+  checkTransition("return to Lite");
+  assert.equal((await send("get_state")).karaokeFallback, true);
+  assert.notDeepEqual(outL, left);
+  await params({ enabled: false });
+  checkTransition("power off");
   assert.deepEqual(outL, left);
   assert.equal(sent, 1);
   overload();
@@ -119,28 +166,52 @@ try {
   assert.equal((await params({ enabled: true, resetFailSafe: true })).karaokeFallback, false);
   render(30);
   assert.equal(sent, 2, "power cycle retries the model");
+  assert.equal((await send("get_state")).telemetry.underruns, 0);
 
   overload();
+  assert.equal((await tryLite()).karaokeFallback, true);
+  render(15);
   await params({ sepPreset: "acapella", vocalGain: 1, musicGain: 0 });
-  render(30);
+  checkTransition("change preset");
+  render(15);
   assert.equal(sent, 3);
   overload();
   assert.equal((await params({})).failSafe, true, "other presets still bypass");
+  assert.equal((await tryLite()).karaokeFallback, false);
   await params({ sepPreset: "karaoke", vocalGain: 0, musicGain: 1, enabled: true, resetFailSafe: true });
   await send("file_begin", { sampleRate });
   overload();
-  assert.equal((await params({})).karaokeFallback, false, "file jobs never use the fallback");
+  assert.equal((await tryLite()).karaokeFallback, false, "file jobs never use the fallback");
   await send("file_cancel");
+  overload();
+  await send("file_begin", { sampleRate });
+  assert.equal((await tryLite()).karaokeFallback, false, "a pending offer cannot start during Files");
+  await send("file_cancel");
+  await params({ sepPreset: "custom", vocalGain: 0.2 });
+  assert.equal((await tryLite()).karaokeFallback, false, "stale click after changing mix");
   await send("load_model", { modelId: "se_base_16k_b8" });
   await params({ enabled: true, resetFailSafe: true });
   overload();
   assert.equal((await params({})).failSafe, true, "Voice Clean still bypasses");
+  assert.equal((await tryLite()).karaokeFallback, false);
 
   await send("load_model", { modelId: "sep_base_48k_b8" });
-  await params({ enabled: true, resetFailSafe: true });
+  await params({ enabled: true, sepPreset: "karaoke", vocalGain: 0, resetFailSafe: true });
+  overload();
   worker.onmessage({ data: { type: "worker_error", error: "inference failed" } });
   assert.equal((await params({})).failSafe, true, "real errors still bypass");
+  assert.equal((await tryLite()).karaokeFallback, false, "an inference error cancels the offer");
+  await params({ enabled: true, resetFailSafe: true });
+  overload();
+  await tryLite();
+  render(15);
+  assert.equal((await params({ vocalGain: 0.3 })).karaokeFallback, false, "adjusting the mix exits Lite");
+  checkTransition("change mix");
+  await params({ vocalGain: 0 });
+  overload();
+  assert.equal((await send("get_state")).karaokeLiteAvailable, true);
 } finally {
   await send("stop_capture");
 }
+assert.equal((await tryLite()).karaokeFallback, false, "an offer expires with the tab capture");
 console.log("PASS live Karaoke overload, compare, power cycle, preset change and fail-safe");

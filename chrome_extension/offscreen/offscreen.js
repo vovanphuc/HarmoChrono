@@ -57,6 +57,7 @@ const engineState = {
   vocalGain: 0.0,
   musicGain: 1.0,
   sepPreset: "karaoke",
+  karaokeLiteAvailable: false,
   karaokeFallback: false,
   compareOriginal: false,
   replaying: null, // null | "proc" | "orig" | "enroll"
@@ -163,9 +164,19 @@ function stopKeepalive() {
 }
 
 function liveKaraoke() {
-  return engineState.capturing && engineState.enabled && !engineState.failSafe &&
+  return engineState.capturing && engineState.enabled &&
     engineState.modelLoaded?.kind === "sep" && engineState.mode === "music_sep" &&
     engineState.sepPreset === "karaoke" && engineState.vocalGain === 0 && engineState.musicGain === 1;
+}
+
+function bypassLive(error, offerLite = false) {
+  engineState.karaokeLiteAvailable = offerLite;
+  engineState.karaokeFallback = false;
+  engineState.compareOriginal = false;
+  engineState.failSafe = true;
+  engineState.lastError = error.message;
+  workletNode?.port.postMessage({ type: "fail_safe" });
+  broadcastState();
 }
 
 function clearLiveTelemetry() {
@@ -188,7 +199,7 @@ function ensureWorker() {
       return;
     }
     if (msg.type === "worker_telemetry") {
-      if (engineState.karaokeFallback) return;
+      if (engineState.karaokeFallback || engineState.failSafe) return;
       Object.assign(engineState.telemetry, {
         algorithmicDelayMs: msg.algorithmicDelayMs,
         hopP50Ms: msg.hopP50Ms,
@@ -214,37 +225,19 @@ function ensureWorker() {
     if (msg.type === "worker_overload") {
       if (!engineState.capturing || !engineState.enabled || engineState.failSafe ||
           engineState.karaokeFallback || fileJob) return;
-      if (liveKaraoke()) {
-        // Stop queueing inference first. Discard pending blocks and recurrent
-        // state so changing presets or toggling power retries a clean model.
-        engineState.karaokeFallback = true;
-        clearLiveTelemetry();
-        pushWorkletParams();
-        workerRpc({ type: "reset" }).catch(() => {});
-        broadcastState();
-        return;
-      }
-      engineState.failSafe = true;
-      engineState.lastError = userError("errorOverloaded", msg.rtf).message;
-      if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
-      broadcastState();
+      const offerLite = liveKaraoke();
+      bypassLive(userError("errorOverloaded", msg.rtf), offerLite);
+      // Invalidate pending blocks before either a retry or an explicit switch to Lite.
+      if (offerLite) workerRpc({ type: "reset" }).catch(() => {});
       return;
     }
     if (msg.type === "worker_error") {
-      engineState.karaokeFallback = false;
-      engineState.failSafe = true;
-      engineState.lastError = userError("errorInference", msg.error).message;
-      if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
-      broadcastState();
+      bypassLive(userError("errorInference", msg.error));
     }
   };
   worker.onerror = (err) => {
-    engineState.karaokeFallback = false;
-    engineState.failSafe = true;
-    engineState.lastError = userError("errorWorker", err.message || "unknown").message;
-    if (workletNode) workletNode.port.postMessage({ type: "fail_safe" });
+    bypassLive(userError("errorWorker", err.message || "unknown"));
     worker = null;
-    broadcastState();
   };
   return worker;
 }
@@ -309,6 +302,8 @@ async function startCapture({ streamId, tabId, tabTitle = "", tabUrl = "" }) {
   workletNode.port.onmessage = (ev) => {
     const d = ev.data || {};
     if (d.type === "telemetry") {
+      // A meter update queued before a control change cannot undo that change.
+      if (d.failSafe !== engineState.failSafe || d.karaokeFallback !== engineState.karaokeFallback) return;
       engineState.telemetry.rmsIn = d.rmsIn;
       engineState.telemetry.rmsOut = d.rmsOut;
       engineState.telemetry.peakIn = d.peakIn ?? d.rmsIn;
@@ -321,7 +316,6 @@ async function startCapture({ streamId, tabId, tabTitle = "", tabUrl = "" }) {
         ? Math.round(d.pipelineMs + model.algorithmicDelayMs - (model.blockFrames - 1)*10) : null;
       engineState.telemetry.underruns = d.underruns;
       engineState.telemetry.limDb = d.limDb;
-      engineState.failSafe = d.failSafe;
       broadcastState();
     } else if (d.type === "replay_snapshot") {
       playAudioSnapshot(d.which, d.sampleRate, d.left, d.right);
@@ -397,6 +391,9 @@ async function stopCapture() {
   engineState.telemetry.rmsOut = 0;
   engineState.telemetry.peakIn = 0;
   engineState.telemetry.peakOut = 0;
+  engineState.failSafe = false;
+  engineState.lastError = null;
+  engineState.karaokeLiteAvailable = false;
   engineState.karaokeFallback = false;
   clearLiveTelemetry();
   broadcastState();
@@ -407,7 +404,10 @@ function pushWorkletParams(extra = {}) {
   if (engineState.modelLoaded?.kind === "tse" && engineState.tse.modeSign !== 0 && !engineState.tse.enrolled) {
     engineState.enabled = false;
   }
-  if (!liveKaraoke()) engineState.karaokeFallback = false;
+  if (!liveKaraoke()) {
+    engineState.karaokeLiteAvailable = false;
+    engineState.karaokeFallback = false;
+  }
   if (!workletNode) return;
   workletNode.port.postMessage({
     type: "params",
@@ -630,7 +630,7 @@ async function resetStreamState({ clearReplay = false } = {}) {
   if (workletNode) {
     workletNode.port.postMessage({ type: "reset", clearReplay });
   }
-  engineState.failSafe = false;
+  clearLiveTelemetry();
   engineState.lastResetAt = Date.now();
   broadcastState();
 }
@@ -698,6 +698,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           break;
         }
 
+        case "try_karaoke_lite":
+          // Ignore a stale click if the capture, mix or error changed since the offer.
+          if (engineState.karaokeLiteAvailable && engineState.failSafe && liveKaraoke() &&
+              !fileJob && !engineState.replaying) {
+            engineState.karaokeLiteAvailable = false;
+            engineState.karaokeFallback = true;
+            engineState.failSafe = false;
+            engineState.lastError = null;
+            clearLiveTelemetry();
+            pushWorkletParams();
+            broadcastState();
+          }
+          sendResponse({ ok: true, state: engineState });
+          break;
+
         case "set_params":
           if (typeof msg.enabled === "boolean") engineState.enabled = msg.enabled;
           if (typeof msg.mode === "string") engineState.mode = msg.mode;
@@ -708,7 +723,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           if (typeof msg.sepPreset === "string") engineState.sepPreset = msg.sepPreset;
           if (typeof msg.compareOriginal === "boolean") engineState.compareOriginal = msg.compareOriginal;
           if (msg.resetFailSafe) {
-            if (engineState.failSafe) workletNode?.port.postMessage({ type: "configure" });
+            if (engineState.failSafe) {
+              workletNode?.port.postMessage({ type: "configure" });
+              clearLiveTelemetry();
+            }
+            engineState.karaokeLiteAvailable = false;
             engineState.failSafe = false;
             engineState.lastError = null;
           }

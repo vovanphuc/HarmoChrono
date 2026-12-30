@@ -775,7 +775,13 @@
     "message": "Karaoke Lite"
   },
   "karaokeLiteHint": {
-    "message": "The model couldn’t keep up. Karaoke Lite reduces centered vocals in stereo. It can also soften instruments. Toggle off and on to retry the model."
+    "message": "Karaoke Lite reduces centered vocals in stereo. It can also soften instruments and cannot separate vocals in mono."
+  },
+  "tryKaraokeLite": {
+    "message": "Try Karaoke Lite"
+  },
+  "karaokeLiteRetry": {
+    "message": "Turn processing off and back on to retry the full model."
   },
   "highLoad": {
     "message": "High processing load. Try a lighter model."
