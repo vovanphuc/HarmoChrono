@@ -30,6 +30,32 @@ def test_alignment_and_level():
     )
 
 
+def test_quiet_input_reaches_the_network_louder(monkeypatch):
+    model, seen = LiteIsolator.from_onnx(GRAPH), []
+    run = model.sess.run
+
+    class Spy:
+        def run(self, names, feed):
+            seen.append(float(np.sqrt(np.mean(feed["spec"] ** 2))))
+            return run(names, feed)
+
+    monkeypatch.setattr(model, "sess", Spy())
+    x = noise(80000)
+
+    def heard(level):
+        """Input level of the network after 4 s and output of the model, both back at the scale of x."""
+        seen.clear()
+        y = model.process_array(x * level)
+        return np.median(seen[400:500]) / level, y / level
+
+    loud, reference = heard(1.0)  # -26 dBFS, above the target
+    for level, gain in ((0.1, 18.0), (0.001, 24.0)):  # the second one would need more than the largest gain
+        raised, y = heard(level)
+        assert abs(20 * np.log10(raised / loud) - gain) < 0.7
+        np.testing.assert_allclose(y, reference, atol=1e-3)
+    assert not model.process_array(np.zeros(3200, "f")).any()
+
+
 def test_streaming_matches_file(tmp_path):
     x = noise(32000)
     model = LiteIsolator.from_onnx(GRAPH)

@@ -11,6 +11,9 @@ from .runtime import VoiceIsolator
 from .voice_lock import VoiceLock
 
 _STATE = {"past": "past_out", "h": "h_out", "c": "c_out"}
+# The network expects speech near -28 dBFS. Quieter input is raised by at most 24 dB. The gain falls at once when the
+# input gets louder and comes back at 10 dB per second.
+_LEVEL_DB, _RELEASE_DB_PER_S, _MAX_GAIN_DB = -28.0, 10.0, 24.0
 
 
 class LiteIsolator(VoiceIsolator):
@@ -53,6 +56,7 @@ class LiteIsolator(VoiceIsolator):
         self._spectra, self._full_state, self.n_layers, self.n_attn = ("x",), True, 0, 0
         self.inv_freq_f64 = np.empty(0)
         self._model_bins = ins["spec"][0]
+        self._full_scale = self.n_fft * float((self.win.astype(np.float64) ** 2).sum())
         self._film = np.zeros(ins["film"], np.float32)
         self._state_shapes, self._next_state = {k: ins[k] for k in _STATE}, dict(_STATE)
         spectrum = (1, 1, self.n_bins, 2)
@@ -62,14 +66,29 @@ class LiteIsolator(VoiceIsolator):
         }
         self._inputs.update({k: np.zeros((1, 0), np.float32) for k in ("rope_cos", "rope_sin")})
 
+    def reset(self):
+        super().reset()
+        self._loudest = _LEVEL_DB
+        self._levels = [1.0] * self.lookahead_frames
+
+    def _input_gain(self):
+        """Gain of the newest frame, from its level and the loudest one of the recent past."""
+        power = float((self._inputs["x_in_ri"].astype(np.float64) ** 2).sum())
+        level = 10 * np.log10(2 * power / self._full_scale + 1e-12)
+        fallen = self._loudest - _RELEASE_DB_PER_S * self.hop_samples / self.sample_rate
+        self._loudest = max(level, fallen, _LEVEL_DB - _MAX_GAIN_DB)
+        return 10 ** (max(_LEVEL_DB - self._loudest, 0.0) / 20)
+
     def _infer(self):
-        spec = self._inputs["x_in_ri"][0, 0, : self._model_bins]
+        self._levels.append(self._input_gain())
+        spec = self._inputs["x_in_ri"][0, 0, : self._model_bins] * np.float32(self._levels[-1])
         out, *state = self.sess.run(
             ["out", *self._next_state.values()], {"spec": spec, "film": self._film, **self._state}
         )
         self._state = dict(zip(self._next_state, state))
         delta = -self._inputs["x_apply_ri"]
-        delta[0, 0, : self._model_bins] += out
+        # The graph answers for the frame that came in `lookahead_frames` hops ago.
+        delta[0, 0, : self._model_bins] += out / np.float32(self._levels.pop(0))
         return {"delta_ri": delta}
 
     def state_ram_mb(self):
