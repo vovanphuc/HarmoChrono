@@ -54,6 +54,8 @@ metrics:
 - 🎯 **Voice Lock** uses `tse_16k` with the same `speakers/campp_192.onnx` encoder. Enroll about 10 seconds of one clear voice to keep or mute that speaker. See Track C for measured results and CUDA settings.
 - ⚡ **Pure-WebGPU Zero-Softplus Exports:** All browser graphs (`model_block64_fp16.onnx`, `model_wgpu_b8_{fp16,fp32}.onnx`) eliminate every WebGPU CPU-fallback op (`0 Softplus`, `0 Conv`), delivering **~11× faster WebGPU execution** with zero-copy GPU-resident state in Chrome.
 
+> **Need weights for commercial use?** [HarmoChrono-v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2) holds weights for these presets and `lite_16k` under Apache 2.0.
+
 > **Licensing:** All source code, SDK, ONNX exporters, browser runtimes, and `speakers/campp_192.onnx` (`3D-Speaker`) are **Apache-2.0**. Pre-trained HarmoChrono weights are **CC-BY-NC-SA-4.0**. See [`WEIGHTS_LICENSE.md`](WEIGHTS_LICENSE.md).
 
 ---
