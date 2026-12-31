@@ -99,18 +99,19 @@ An RTF below 1 means processing keeps up with playback on average. Browser buffe
 - [Apache 2.0](LICENSE) also covers the weights at [HarmoChrono-v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2), for personal and commercial use.
 - [CC BY-NC-SA 4.0](WEIGHTS_LICENSE.md) covers the weights at [HarmoChrono](https://huggingface.co/VoVanPhuc/HarmoChrono), which Studio and the browser demo use. See its [model card](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915) for the speaker encoder and individual artifacts.
 
-<details>
-<summary>Acknowledgements and citation</summary>
+## Acknowledgements
 
 HarmoChrono's streaming band-split architecture and evaluation protocol build on ideas from the broader speech enhancement and sequence-modeling community, including **BSRNN** (Yu et al.), **BS-RoFormer** (Lu et al.), **Mamba / Structured State-Space Models** (Gu & Dao), and the **Inworld Voice Isolator** / VIBE benchmark. Thanks also to the maintainers of the **DNS Challenge**, **EARS**, **LibriSpeech**, **ONNX Runtime**, **LiveKit Agents**, and **Pipecat** ecosystems.
 
+## Citation
+
 ```bibtex
 @misc{harmochrono2026,
-  title  = {HarmoChrono: Compact 48 kHz Causal Voice Isolation via Multi-Pole X-SSM, Sparse Pyramid Attention, and Protected INT8 Quantization},
+  title  = {HarmoChrono: Compact 48 kHz Causal Voice Isolation via
+            Multi-Pole X-SSM, Sparse Pyramid Attention, and
+            Protected INT8 Quantization},
   author = {HarmoChrono Contributors},
   year   = {2026},
   url    = {https://github.com/vovanphuc/HarmoChrono}
 }
 ```
-
-</details>
