@@ -35,7 +35,7 @@ In Chrome, use **Hold to hear original** for an instant comparison or replay the
 
 ## Python quick start
 
-The [Python SDK](https://pypi.org/project/harmochrono/) runs all nine presets locally without PyTorch. Upgrade to 1.2.0 or later for the new speech enhancement presets, Music Splitter and Voice Lock.
+The [Python SDK](https://pypi.org/project/harmochrono/) runs all ten presets locally without PyTorch. Upgrade to 1.2.0 or later for the new speech enhancement presets, Music Splitter and Voice Lock.
 
 ```bash
 python -m pip install --upgrade "harmochrono>=1.2.0"
@@ -45,6 +45,17 @@ harmochrono lock meeting.wav speaker.wav --reference voice.wav --mode keep
 ```
 
 Use `harmochrono models` to list presets and `harmochrono bench --model sep_base_48k --device cpu` to measure your device.
+
+### HarmoChrono Lite
+
+`lite_16k` is a 4 MB model for microphones and computers without a GPU. It needs about 1 ms of one CPU thread per 10 ms of audio, or 4 ms in WebAssembly, and adds 32 ms of delay.
+
+```bash
+harmochrono clean mic.wav clean.wav --model lite_16k                          # remove noise
+harmochrono clean mic.wav me.wav --model lite_16k --reference my_voice.wav    # keep only your voice
+```
+
+Without a voice sample it removes noise and keeps the people who are talking. With one it also removes the other voices. [Results and limits](docs/BENCHMARKS.md#harmochrono-lite)
 
 For LiveKit Agents, install the [LiveKit plugin](https://pypi.org/project/livekit-plugins-harmochrono/) with `python -m pip install --upgrade "livekit-plugins-harmochrono>=1.2.0"`. It includes the SDK and supports speech enhancement and Voice Lock.
 

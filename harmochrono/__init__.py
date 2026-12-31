@@ -1,5 +1,6 @@
 """HarmoChrono streaming speech, music and speaker extraction."""
 
+from .lite import LiteIsolator
 from .runtime import (
     DEFAULT_MODELS,
     HOP_SAMPLES,
@@ -16,6 +17,7 @@ __all__ = [
     "HOP_SAMPLES",
     "N_FFT",
     "SAMPLE_RATE",
+    "LiteIsolator",
     "MusicSeparator",
     "VoiceIsolator",
     "VoiceLock",
