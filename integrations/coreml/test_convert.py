@@ -193,6 +193,19 @@ def test_parity_flags_low_snr_and_snr_edges():
     assert snr_db(np.zeros(3), np.ones(3)) == float("-inf")
 
 
+def test_parity_measures_a_correction_against_the_audio():
+    audio, ref = np.full(4, 100, np.float32), [[np.full(4, 1e-3, np.float32), np.ones(3, np.float32)]]
+    names = ["delta_ri", "out_ssm_0"]
+
+    def problems(delta_error, state_error=0.0):
+        got = {"delta_ri": ref[0][0] + np.float32(delta_error), "out_ssm_0": ref[0][1] + np.float32(state_error)}
+        return check_parity(lambda f: got, [{"x_apply_ri": audio}], ref, names, min_snr_db=80)[0]
+
+    assert problems(1e-4) == []  # 20 dB below the correction, 120 dB below the audio
+    assert "delta_ri" in problems(0.02)[0]  # 74 dB below the audio
+    assert "out_ssm_0" in problems(0, 1e-3)[0]  # states keep their own reference
+
+
 def test_parity_success_path_predicts_once_per_feed():
     """The reported worst SNR comes from the validated predictions, not from new calls."""
     feeds = [{"k": i} for i in range(9)]

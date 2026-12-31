@@ -51,7 +51,7 @@ python integrations/coreml/bench.py --onnx model.onnx --mlpackage out/sep_base_4
 python -m pytest integrations/coreml/test_convert.py
 ```
 
-`convert.py` writes `<name>_<precision>.mlpackage` (iOS 18 / macOS 15 target), then checks it against ONNX Runtime CPU on nine feeds, one of them a 0.8 full-scale 750 Hz tone (bin 32 at 48 kHz, bin 30 at 16 kHz). Every output, spectral and state, must be finite and above the SNR limit (80 dB for FP32, 20 dB for FP16); silent reference outputs must stay silent. Any violation exits with status 1. It also works around two converter gaps: an omitted `Clip` bound, and the `greater`/`less`/`resolve_conj` names that coremltools 9.0 does not register.
+`convert.py` writes `<name>_<precision>.mlpackage` (iOS 18 / macOS 15 target), then checks it against ONNX Runtime CPU on nine feeds, one of them a 0.8 full-scale 750 Hz tone (bin 32 at 48 kHz, bin 30 at 16 kHz). Every output, spectral and state, must be finite and above the SNR limit (80 dB for FP32, 20 dB for FP16); silent reference outputs must stay silent. A correction is measured against itself or the audio it corrects, whichever is louder. Any violation exits with status 1. It also works around two converter gaps: an omitted `Clip` bound, and the `greater`/`less`/`resolve_conj` names that coremltools 9.0 does not register.
 
 The stereo-only `drift.py` comparison runs the SDK on both runtimes. Add `--edge-cases` to measure the peak and RMS errors for silence and an opposite-phase stereo tone. These absolute errors remain meaningful when the expected vocals are almost silent.
 
@@ -119,4 +119,4 @@ On the M4 Max, the full SDK step (STFT and state updates included) on the 10 ms 
 - On the M1, CPU-only execution was faster for the 10 ms graph. The 80 ms graph benefited from allowing GPU execution.
 - The measurements cover Mac hardware. See [issue #3](https://github.com/vovanphuc/HarmoChrono/issues/3) for the FP16 drift investigation.
 
-The converted packages are derived from the pretrained weights and stay under [CC BY-NC-SA 4.0](../../WEIGHTS_LICENSE.md).
+The converted packages use the [license of the weights](../../WEIGHTS_LICENSE.md) they were made from.
