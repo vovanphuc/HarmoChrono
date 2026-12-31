@@ -93,7 +93,8 @@ def _load_model(args):
         model = api.from_onnx(args.onnx, **kwargs)
     else:
         model = api.from_pretrained(
-            args.model,
+            args.repo or args.model,
+            preset=args.model if args.repo else None,
             variant=_resolve_cli_variant(args, args.cmd == "bench"),
             revision=args.revision,
             **kwargs,
@@ -272,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def add_common(p: argparse.ArgumentParser) -> None:
         p.add_argument("--model", help="Preset from harmochrono models or a Hugging Face repository ID")
+        p.add_argument("--repo", help="Hugging Face repository to load --model from, such as VoVanPhuc/HarmoChrono-v2")
         p.add_argument("--revision", help="Hugging Face revision or commit hash")
         p.add_argument(
             "--variant",

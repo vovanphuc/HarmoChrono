@@ -89,7 +89,7 @@ def test_wrong_graph():
 
 
 def test_hub_and_adapters(monkeypatch):
-    config, asked = Path(__file__).parents[1] / "hf_cards/HarmoChrono/config.json", []
+    config, asked = Path(__file__).parents[1] / "hf_cards/HarmoChrono-v2/config.json", []
 
     def download(**options):
         asked.append(options["filename"])

@@ -28,9 +28,10 @@ PAD_LEFT = N_FFT - HOP_SAMPLES  # 1568 samples = 32.67 ms strict causal STFT del
 FLUSH_FRAMES = 4
 
 DEFAULT_REPO_ID = "VoVanPhuc/HarmoChrono"
+V2_REPO_ID = "VoVanPhuc/HarmoChrono-v2"  # Apache 2.0 weights
 
 DEFAULT_MODELS = {
-    name: {"repo_id": DEFAULT_REPO_ID, "subdir": name, "task": task}
+    name: {"repo_id": V2_REPO_ID if name == "lite_16k" else DEFAULT_REPO_ID, "subdir": name, "task": task}
     for task, names in (
         ("clean", ("base", "pro", "base_16k", "pro_16k", "se_base_48k", "se_pro_48k", "lite_16k")),
         ("separate", ("sep_base_48k", "sep_pro_48k")),

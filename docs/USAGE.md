@@ -1,13 +1,13 @@
-# HarmoChrono Python SDK v1.2.0
+# HarmoChrono Python SDK v1.3.0
 
 [Back to HarmoChrono](../README.md) · [Streaming API](STREAMING.md) · [Browser tools](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU)
 
 ## Installation
 
 ```bash
-python -m pip install --upgrade "harmochrono>=1.2.0"
+python -m pip install --upgrade "harmochrono>=1.3.0"
 # Optional: NVIDIA CUDA / TensorRT acceleration (Ubuntu / Windows)
-python -m pip install --upgrade "harmochrono[gpu]>=1.2.0"
+python -m pip install --upgrade "harmochrono[gpu]>=1.3.0"
 harmochrono models
 ```
 
@@ -60,7 +60,9 @@ lite.process_file_streaming("mic.wav", "only_me.wav")
 lite.clear_enrollment()
 ```
 
-For offline use, supply `LiteIsolator.from_onnx("lite_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")` and keep `model_enroll.onnx` in the same folder. Neither extra file is needed without a voice sample. See its [limits](BENCHMARKS.md#harmochrono-lite) before you rely on it to mute other people.
+For offline use, supply `LiteIsolator.from_onnx("lite_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")` and keep `model_enroll.onnx` in the same folder. Neither extra file is needed without a voice sample. Lite raises quiet input by up to 24 dB for the network and lowers it again at the output, so the level of your recording does not change. See its [limits](BENCHMARKS.md#harmochrono-lite) before you rely on it to mute other people.
+
+The presets load the [earlier weights](https://huggingface.co/VoVanPhuc/HarmoChrono) for non-commercial use, except for `lite_16k`. For the Apache 2.0 weights, pass the repository and the preset: `VoiceLock.from_pretrained("VoVanPhuc/HarmoChrono-v2", preset="tse_16k")` in Python, or `--repo VoVanPhuc/HarmoChrono-v2 --model tse_16k` on the CLI.
 
 Use `revision=` in Python or `--revision` on the CLI to select a model snapshot. The loader uses the same snapshot for the config, audio graph and encoder. Supported variants depend on the preset. They include `int8`, `fp16`, `fp32`, `int4`, `int8_stem`, `webgpu_b4_fp16`, `webgpu_b4_fp32`, `webgpu_b8_fp16`, `webgpu_b8_fp32` and `block64_fp16`. The WebGPU names identify exported graphs. Python still uses its selected ONNX Runtime provider.
 

@@ -79,7 +79,6 @@ The [Core ML guide](https://github.com/vovanphuc/HarmoChrono/tree/78f0a55abe4a97
 | **Extreme Outdoor / Street / Blender / Cafe Noise** | **`se_base_48k`** / **`se_pro_48k`** | `48 kHz` | `52.67 ms` | `14.8 / 25.2 MB` | Heavy Speech Enhancement tuned for harsh real-world noise (MossFormer2-grade at 52.7 ms). |
 | **Live Karaoke / Stereo Vocal & Music Separation** | **`sep_base_48k`** / **`sep_pro_48k`** | `48 kHz Stereo` | `52.67 / 72.67 ms` | `15.7 / 28.0 MB` | Exact stereo sum (`6e-8`), `7.30–7.41 dB` locked MUSDB18-HQ test `cSDR`; `sep_base_48k` runs realtime on CPU & WebGPU. |
 | **Lock / Mute One Specific Speaker** | **`tse_16k`** + `speakers/campp_192.onnx` | `16 kHz` | `50.0 ms` | `14.3 MiB` | Use Keep (+1), Mute (−1) or Neutral (0). |
-| **Microphone on a laptop or in a browser without a GPU** | **`lite_16k`** | `16 kHz` | `32.0 ms` | `4.0 MB` | Noise removal on one CPU thread. A voice sample keeps one speaker. |
 
 ---
 
@@ -98,7 +97,6 @@ Algorithmic delay uses the exact causal STFT + lookahead formula: `(N_FFT - Hop 
 | **`sep_base_48k/`** | **Music Sep** | `14.1M` | `48k` Stereo | `52.67 ms` | `15.7 MB` | `27.9 MB` | `28.5 MB` | **`p50 5.89 ms` (`RTF 0.59`)** | **`RTF 0.766`** (`p50 7.56 ms`, `0.67%` over) |
 | **`sep_pro_48k/`** | **Music Sep** | `25.8M` | `48k` Stereo | `72.67 ms` | `28.0 MB` *(`35.5 dB` parity)* | — | `51.4 MB` | **`p50 9.19 ms` (`RTF 0.92`, `0%` over)** | File / B64 Space |
 | **`tse_16k/`** | **Voice Lock TSE** | `13.8M` | `16k` Mono | `50.00 ms` | `14.3 MiB` | `30.7 MiB` | `31.7 MiB` | **`RTF 0.62`** | **`RTF 0.574`** (p50 45.63 ms per 80 ms block) |
-| **`lite_16k/`** | **Lite Isolator** | `3.2M` | `16k` Mono | `32.00 ms` | `4.0 MB` | — | — | **`RTF 0.10` on 1 thread** (i5-11400F) | WASM, 1 thread: `RTF 0.37` |
 | `speakers/` | `campp_192.onnx` | `7.2M` | `16k` Fbank | Once on enroll | `27.0 MB` *(FP32)* | — | — | 119–200 ms for 2.4 s including encoder setup on the tested CPU | Separate from streaming |
 
 ---
@@ -136,24 +134,6 @@ ViMD and MLS use separate enrollment utterances. FLEURS uses disjoint excerpts o
 - Native INT8 ran on four threads of a Core Ultra 9 285K. In two 60-second Keep runs, 19 of 12,000 calls took over 10 ms. Chrome 144 WebGPU FP32 on an RTX 3060 had zero calls over 80 ms on 750 blocks in a headless Vulkan test. Browser WASM exceeded real time on an i5-11400F. FP16 requires shader-f16 support.
 - For CUDA FP32 on RTX 5090 with ONNX Runtime 1.23.2, use `cuda_graph=False` on both single-frame and B8 exports. CUDA Graph replay produced incorrect audio on both generations of FP32 weights in this setup. Native CUDA FP16 passed with graph replay.
 - Framing delay is 50 ms for a single frame, 120 ms for B8 and 680 ms for B64. Timings exclude enrollment, device buffers and I/O.
-
----
-
-## Track D — HarmoChrono Lite (`lite_16k`, 16 kHz, `32.0 ms`)
-
-`lite_16k` is a separate, much smaller network for microphones: 3.2 million parameters, an LSTM over time with attention across 24 bands, and a 3.96 MB INT8 file. Without a voice sample it removes noise and keeps the people who are talking. With one it keeps only that speaker.
-
-DNS Challenge 2020 synthetic test set, 150 clips in each half, the same 16 kHz files for every system. "Lost" is the share of 100 ms speech blocks that come out more than 12 dB too quiet or replaced by something else.
-
-| System | SI-SDR | PESQ | STOI | Lost | SI-SDR, reverb | Lost, reverb |
-|---|---:|---:|---:|---:|---:|---:|
-| Noisy input | 9.23 | 1.58 | 91.5 | 0.0% | 9.19 | 0.0% |
-| GTCRN (DNS3 checkpoint) | 14.84 | 2.26 | 93.4 | 1.3% | 12.69 | 4.1% |
-| DeepFilterNet3 | 15.37 | 2.38 | 95.0 | 2.9% | 8.22 | 20.2% |
-| **`lite_16k` INT8** | 15.50 | 2.31 | 95.6 | 0.4% | 11.09 | 0.8% |
-| `base_16k` | 16.45 | 2.57 | 95.3 | 0.9% | 6.02 | 23.4% |
-
-The reverberant half led to a retraining step, so read it as a development result. Without a voice sample, speech from others stays while you are silent. With one, Lite can also mute its owner: in ten 11-minute sessions eight speakers lost at most 3% of their speech, the other two 21% and 44%. [All results and limits](https://github.com/vovanphuc/HarmoChrono/blob/main/docs/BENCHMARKS.md#harmochrono-lite)
 
 ---
 
