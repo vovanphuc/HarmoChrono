@@ -1,0 +1,391 @@
+{
+  "model_type": "harmochrono",
+  "model_name": "HarmoChrono-v2",
+  "version": "2.0.0",
+  "sample_rate": 48000,
+  "n_fft": 2048,
+  "hop_length": 480,
+  "lookahead_frames": 2,
+  "algorithmic_delay_ms": 52.67,
+  "default_preset": "pro",
+  "default_variant": "int8",
+  "models": {
+    "pro": {
+      "sample_rate": 48000,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 52.67,
+      "serving_params": 22601104,
+      "state_ram_mb": {
+        "fp32": 24.68,
+        "fp16": 12.34
+      },
+      "onnx_files": {
+        "int8": "pro/model_int8.onnx",
+        "fp16": "pro/model_fp16.onnx",
+        "fp32": "pro/model.onnx",
+        "int4": "pro/model_int4.onnx",
+        "webgpu_b8_fp16": "pro/model_wgpu_b8_fp16.onnx",
+        "webgpu_b8_fp32": "pro/model_wgpu_b8_fp32.onnx",
+        "webgpu_block64_fp16": "pro/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 384,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 480,
+        "ssm_state": 8,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 960,
+        "mid_ffn_dim": 768,
+        "exit_ffn_dim": 960,
+        "dec_dim": 384,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          64,
+          0,
+          160,
+          0,
+          256,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 48000,
+        "encoder_eps": 1e-09
+      }
+    },
+    "base": {
+      "sample_rate": 48000,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 52.67,
+      "serving_params": 12461936,
+      "state_ram_mb": {
+        "fp32": 10.03,
+        "fp16": 5.01
+      },
+      "onnx_files": {
+        "int8": "base/model_int8.onnx",
+        "fp16": "base/model_fp16.onnx",
+        "fp32": "base/model.onnx",
+        "int4": "base/model_int4.onnx",
+        "webgpu_block64_fp16": "base/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 320,
+        "num_layers": 6,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 384,
+        "ssm_state": 4,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 768,
+        "mid_ffn_dim": 640,
+        "exit_ffn_dim": 768,
+        "dec_dim": 320,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          48,
+          0,
+          192,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 48000,
+        "encoder_eps": 1e-09
+      }
+    },
+    "pro_16k": {
+      "sample_rate": 16000,
+      "n_fft": 640,
+      "hop_length": 160,
+      "n_bands": 30,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 50.0,
+      "serving_params": 21412480,
+      "state_ram_mb": {
+        "fp32": 16.08,
+        "fp16": 8.04
+      },
+      "onnx_files": {
+        "int8": "pro_16k/model_int8.onnx",
+        "fp16": "pro_16k/model_fp16.onnx",
+        "fp32": "pro_16k/model.onnx",
+        "int4": "pro_16k/model_int4.onnx",
+        "webgpu_block64_fp16": "pro_16k/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 384,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 480,
+        "ssm_state": 8,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 960,
+        "mid_ffn_dim": 768,
+        "exit_ffn_dim": 960,
+        "dec_dim": 384,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          64,
+          0,
+          160,
+          0,
+          256,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 16000,
+        "encoder_eps": 1e-09
+      }
+    },
+    "base_16k": {
+      "sample_rate": 16000,
+      "n_fft": 640,
+      "hop_length": 160,
+      "n_bands": 30,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 50.0,
+      "serving_params": 11477088,
+      "state_ram_mb": {
+        "fp32": 6.52,
+        "fp16": 3.26
+      },
+      "onnx_files": {
+        "int8": "base_16k/model_int8.onnx",
+        "fp16": "base_16k/model_fp16.onnx",
+        "fp32": "base_16k/model.onnx",
+        "int4": "base_16k/model_int4.onnx",
+        "webgpu_b4_fp16": "base_16k/model_wgpu_b4_fp16.onnx",
+        "webgpu_b4_fp32": "base_16k/model_wgpu_b4_fp32.onnx",
+        "webgpu_b8_fp16": "base_16k/model_wgpu_b8_fp16.onnx",
+        "webgpu_b8_fp32": "base_16k/model_wgpu_b8_fp32.onnx",
+        "webgpu_block64_fp16": "base_16k/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 320,
+        "num_layers": 6,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 384,
+        "ssm_state": 4,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 768,
+        "mid_ffn_dim": 640,
+        "exit_ffn_dim": 768,
+        "dec_dim": 320,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          48,
+          0,
+          192,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 16000,
+        "encoder_eps": 1e-09
+      }
+    },
+    "se_base_48k": {
+      "task": "speech_enhancement",
+      "sample_rate": 48000,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 52.67,
+      "serving_params": 12461936,
+      "onnx_files": {
+        "int8": "se_base_48k/model_int8.onnx",
+        "fp16": "se_base_48k/model_fp16.onnx",
+        "fp32": "se_base_48k/model.onnx",
+        "webgpu_b8_fp16": "se_base_48k/model_wgpu_b8_fp16.onnx",
+        "webgpu_b8_fp32": "se_base_48k/model_wgpu_b8_fp32.onnx",
+        "webgpu_block64_fp16": "se_base_48k/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 320,
+        "num_layers": 6,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 384,
+        "ssm_state": 4,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 768,
+        "mid_ffn_dim": 640,
+        "exit_ffn_dim": 768,
+        "dec_dim": 320,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          48,
+          0,
+          192,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 48000,
+        "encoder_eps": 1e-07
+      }
+    },
+    "se_pro_48k": {
+      "task": "speech_enhancement",
+      "sample_rate": 48000,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 52.67,
+      "serving_params": 22601104,
+      "onnx_files": {
+        "int8": "se_pro_48k/model_int8.onnx",
+        "int8_stem": "se_pro_48k/model_int8_stem.onnx",
+        "fp16": "se_pro_48k/model_fp16.onnx",
+        "fp32": "se_pro_48k/model.onnx",
+        "webgpu_block64_fp16": "se_pro_48k/model_block64_fp16.onnx"
+      },
+      "arch_config": {
+        "d_model": 384,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "ssm_inner": 480,
+        "ssm_state": 8,
+        "ssm_conv": 4,
+        "stem_ffn_dim": 960,
+        "mid_ffn_dim": 768,
+        "exit_ffn_dim": 960,
+        "dec_dim": 384,
+        "hf_dct_modes": 12,
+        "attn_windows": [
+          0,
+          0,
+          64,
+          0,
+          160,
+          0,
+          256,
+          0
+        ],
+        "lookahead_frames": 2,
+        "correction_bound": 0.5,
+        "sample_rate": 48000,
+        "encoder_eps": 1e-07
+      }
+    },
+    "sep_base_48k": {
+      "task": "music_separation_stereo",
+      "sample_rate": 48000,
+      "channels": 2,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 52.67,
+      "serving_params": 14144960,
+      "onnx_files": {
+        "int8": "sep_base_48k/model_int8.onnx",
+        "fp16": "sep_base_48k/model_fp16.onnx",
+        "fp32": "sep_base_48k/model.onnx",
+        "webgpu_b8_fp16": "sep_base_48k/model_wgpu_b8_fp16.onnx",
+        "webgpu_b8_fp32": "sep_base_48k/model_wgpu_b8_fp32.onnx",
+        "webgpu_block64_fp16": "sep_base_48k/model_block64_fp16.onnx"
+      }
+    },
+    "sep_pro_48k": {
+      "task": "music_separation_stereo",
+      "sample_rate": 48000,
+      "channels": 2,
+      "n_fft": 2048,
+      "hop_length": 480,
+      "n_bands": 46,
+      "lookahead_frames": 4,
+      "algorithmic_delay_ms": 72.67,
+      "serving_params": 25824640,
+      "onnx_files": {
+        "int8": "sep_pro_48k/model_int8.onnx",
+        "fp16": "sep_pro_48k/model_fp16.onnx",
+        "fp32": "sep_pro_48k/model.onnx",
+        "webgpu_block64_fp16": "sep_pro_48k/model_block64_fp16.onnx"
+      }
+    },
+    "tse_16k": {
+      "task": "target_speaker_extraction",
+      "sample_rate": 16000,
+      "channels": 1,
+      "n_fft": 640,
+      "hop_length": 160,
+      "n_bands": 30,
+      "lookahead_frames": 2,
+      "algorithmic_delay_ms": 50.0,
+      "serving_params": 13792000,
+      "emb_dim": 192,
+      "speaker_encoder": "speakers/campp_192.onnx",
+      "modes": {
+        "keep": 1.0,
+        "mute": -1.0,
+        "neutral": 0.0
+      },
+      "onnx_files": {
+        "int8": "tse_16k/model_int8.onnx",
+        "fp16": "tse_16k/model_fp16.onnx",
+        "fp32": "tse_16k/model.onnx",
+        "webgpu_b8_fp16": "tse_16k/model_wgpu_b8_fp16.onnx",
+        "webgpu_b8_fp32": "tse_16k/model_wgpu_b8_fp32.onnx",
+        "webgpu_block64_fp16": "tse_16k/model_block64_fp16.onnx"
+      }
+    },
+    "lite_16k": {
+      "task": "voice_isolation",
+      "sample_rate": 16000,
+      "channels": 1,
+      "n_fft": 512,
+      "hop_length": 160,
+      "n_bands": 24,
+      "lookahead_frames": 1,
+      "algorithmic_delay_ms": 32,
+      "serving_params": 3239680,
+      "emb_dim": 192,
+      "speaker_encoder": "speakers/campp_192.onnx",
+      "input_level": {
+        "target_dbfs": -28,
+        "release_db_per_s": 10,
+        "max_gain_db": 24
+      },
+      "onnx_files": {
+        "int8": "lite_16k/model_int8.onnx",
+        "fp32": "lite_16k/model.onnx"
+      }
+    }
+  },
+  "speakers": {
+    "campp_192": {
+      "path": "speakers/campp_192.onnx",
+      "license": "Apache-2.0",
+      "sample_rate": 16000,
+      "emb_dim": 192,
+      "frontend": "kaldi_fbank_80_cmn"
+    }
+  },
+  "license": "apache-2.0"
+}

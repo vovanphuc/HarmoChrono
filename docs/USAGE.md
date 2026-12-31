@@ -1,13 +1,13 @@
-# HarmoChrono Python SDK v1.2.0
+# HarmoChrono Python SDK v1.3.0
 
 [Back to HarmoChrono](../README.md) · [Streaming API](STREAMING.md) · [Browser tools](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU)
 
 ## Installation
 
 ```bash
-python -m pip install --upgrade "harmochrono>=1.2.0"
+python -m pip install --upgrade "harmochrono>=1.3.0"
 # Optional: NVIDIA CUDA / TensorRT acceleration (Ubuntu / Windows)
-python -m pip install --upgrade "harmochrono[gpu]>=1.2.0"
+python -m pip install --upgrade "harmochrono[gpu]>=1.3.0"
 harmochrono models
 ```
 
@@ -16,6 +16,7 @@ harmochrono models
 | Python API | CLI | Presets |
 |---|---|---|
 | `VoiceIsolator` | `clean` | `base`, `pro`, `base_16k`, `pro_16k`, `se_base_48k`, `se_pro_48k` |
+| `LiteIsolator` | `clean` | `lite_16k` |
 | `MusicSeparator` | `separate` | `sep_base_48k`, `sep_pro_48k` |
 | `VoiceLock` | `lock` | `tse_16k` |
 
@@ -45,6 +46,23 @@ lock.clear_enrollment()
 Music separation expects channels-last audio. A mono input is duplicated. The two float WAV files retain the source rate and length. The backing track is the source minus the aligned vocals. The SDK keeps both stems unclipped so they sum to the original. Reduce gains before playback if the mix exceeds full scale.
 
 Give Voice Lock about 10 seconds of clear speech from one person. With a short sample it removes more of that person by mistake: in 16 test sessions of 11 minutes, 15.2% of the speech was lost with 3 seconds, 14.3% with 6 and 10.6% with 10. The SDK accepts references between 0.25 and 30 seconds. It loads CAM++ on first audio enrollment and keeps the embedding in memory. For offline use, supply `VoiceLock.from_onnx("tse_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")`. The CLI accepts `--onnx` and `--encoder` for the same files. A precomputed CAM++ vector can be set via `lock.set_embedding(vector)`. Neutral mode works without enrollment. The model can leak competing voices, particularly in reverberant rooms. Do not use it to authenticate a speaker.
+
+`lite_16k` takes the same kind of voice sample, and works without one:
+
+```python
+from harmochrono import LiteIsolator
+
+lite = LiteIsolator.from_pretrained("lite_16k", device="cpu", threads=1)
+lite.process_file_streaming("mic.wav", "no_noise.wav")
+
+lite.enroll("my_voice.wav")
+lite.process_file_streaming("mic.wav", "only_me.wav")
+lite.clear_enrollment()
+```
+
+For offline use, supply `LiteIsolator.from_onnx("lite_16k/model_int8.onnx", encoder_path="speakers/campp_192.onnx")` and keep `model_enroll.onnx` in the same folder. Neither extra file is needed without a voice sample. Lite raises quiet input by up to 24 dB for the network and lowers it again at the output, so the level of your recording does not change. See its [limits](BENCHMARKS.md#harmochrono-lite) before you rely on it to mute other people.
+
+The presets load the [earlier weights](https://huggingface.co/VoVanPhuc/HarmoChrono) for non-commercial use, except for `lite_16k`. For the Apache 2.0 weights, pass the repository and the preset: `VoiceLock.from_pretrained("VoVanPhuc/HarmoChrono-v2", preset="tse_16k")` in Python, or `--repo VoVanPhuc/HarmoChrono-v2 --model tse_16k` on the CLI.
 
 Use `revision=` in Python or `--revision` on the CLI to select a model snapshot. The loader uses the same snapshot for the config, audio graph and encoder. Supported variants depend on the preset. They include `int8`, `fp16`, `fp32`, `int4`, `int8_stem`, `webgpu_b4_fp16`, `webgpu_b4_fp32`, `webgpu_b8_fp16`, `webgpu_b8_fp32` and `block64_fp16`. The WebGPU names identify exported graphs. Python still uses its selected ONNX Runtime provider.
 
@@ -111,6 +129,7 @@ clean_frame_480 = iso.step_10ms(frame_480)
 | Heavy SE Base / Pro | 480 | 2,048 | 46 | 6 / 8 | 52.67 ms |
 | Music Base / Pro | 480 per channel | 2,048 | 46 | 6 / 8 | 52.67 / 72.67 ms |
 | Voice Lock | 160 | 640 | 30 | 6 | 50.00 ms |
+| Lite · 16 kHz | 160 | 512 | 24 | 5 | 32.00 ms |
 
 <details>
 <summary>How a frame moves through Pro at 48 kHz</summary>

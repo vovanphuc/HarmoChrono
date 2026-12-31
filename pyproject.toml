@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "harmochrono"
-version = "1.2.0"
+version = "1.3.0"
 description = "Streaming voice cleaning, stereo music separation and target speaker extraction with ONNX Runtime"
 readme = "README.md"
 license = "Apache-2.0"

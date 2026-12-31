@@ -231,8 +231,17 @@ def make_fp16_selector():
     return lambda op: not (_is_energy(op) or front_end(op))
 
 
-def snr_db(ref: np.ndarray, test: np.ndarray) -> float:
-    """SNR of test against ref. inf when both are exactly equal (including both silent)."""
+# The host adds these outputs to the matching input spectrum.
+CORRECTS = {"delta_ri": "x_apply_ri", "delta_vm_ri": "m_apply_ri", "delta_vs_ri": "s_apply_ri"}
+
+
+def snr_db(ref: np.ndarray, test: np.ndarray, corrected: np.ndarray | None = None) -> float:
+    """SNR of test against ref. inf when both are exactly equal (including both silent).
+
+    A correction is measured against the audio it corrects when that is louder. A model that leaves
+    a loud tone alone returns a correction close to zero, and rounding noise far below the audible
+    output would otherwise count as a failure.
+    """
     ref, test = ref.astype(np.float64).ravel(), test.astype(np.float64).ravel()
     err = float(np.sum((ref - test) ** 2))
     if err == 0.0:
@@ -240,6 +249,8 @@ def snr_db(ref: np.ndarray, test: np.ndarray) -> float:
     sig = float(np.sum(ref**2))
     if sig == 0.0:
         return float("-inf")  # silent reference but a non-silent prediction
+    if corrected is not None:
+        sig = max(sig, float(np.sum(corrected.astype(np.float64) ** 2)))
     return float(10 * np.log10(sig / err))
 
 
@@ -265,7 +276,7 @@ def check_parity(
                 if np.max(np.abs(g)) > silent_atol:
                     problems.append(f"feed {k} {name}: reference is silent, prediction max {np.max(np.abs(g)):.2e}")
             else:
-                snr = snr_db(np.asarray(r), g)
+                snr = snr_db(np.asarray(r), g, feed.get(CORRECTS.get(name)))
                 worst = min(worst, snr)
                 if snr < min_snr_db:
                     problems.append(f"feed {k} {name}: SNR {snr:.1f} dB < {min_snr_db} dB")

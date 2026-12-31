@@ -1,1 +1,3 @@
 include hf_cards/HarmoChrono/config.json
+include hf_cards/HarmoChrono-v2/config.json
+recursive-include tests/data *.onnx

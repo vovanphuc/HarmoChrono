@@ -27,18 +27,37 @@ def signal(n, channels=1):
     return np.random.default_rng(5).normal(0, 0.05, shape).astype("f")
 
 
+@pytest.mark.parametrize("model, preset", [("base", "base"), (None, "pro")])
+def test_cli_repo(model, preset, monkeypatch, tmp_path):
+    config = Path(__file__).parents[1] / "hf_cards/HarmoChrono-v2/config.json"
+    asked = []
+
+    def download(**options):
+        asked.append((options["repo_id"], options["filename"]))
+        return str(config)
+
+    monkeypatch.setattr(runtime, "hf_hub_download", download)
+    monkeypatch.setattr(VoiceIsolator, "__init__", lambda self, **kw: None)
+    monkeypatch.setattr(cli, "cmd_clean", lambda args: cli._load_model(args) and 0)
+    sf.write(tmp_path / "in.wav", signal(480), 48000)
+    argv = ["clean", str(tmp_path / "in.wav"), str(tmp_path / "out.wav"), "--repo", runtime.V2_REPO_ID]
+    cli.main(argv + (["--model", model] if model else []))
+    assert asked == [(runtime.V2_REPO_ID, f) for f in ("config.json", f"{preset}/model_int8.onnx")]
+
+
 @pytest.mark.parametrize("preset", DEFAULT_MODELS)
 def test_registry_routes(preset, monkeypatch):
-    config = Path(__file__).parents[1] / "hf_cards/HarmoChrono/config.json"
+    repo = DEFAULT_MODELS[preset]["repo_id"]
+    config = Path(__file__).parents[1] / "hf_cards" / repo.split("/")[1] / "config.json"
     entries = json.loads(config.read_text())["models"]
-    assert set(entries) == set(DEFAULT_MODELS)
+    assert set(entries) == set(DEFAULT_MODELS) - ({"lite_16k"} if repo == runtime.DEFAULT_REPO_ID else set())
     api = {"clean": VoiceIsolator, "separate": MusicSeparator, "lock": VoiceLock}[
         DEFAULT_MODELS[preset]["task"]
     ]
     calls = []
 
     def download(**options):
-        assert options["repo_id"] == "VoVanPhuc/HarmoChrono"
+        assert options["repo_id"] == repo
         assert options["revision"] == "testing"
         calls.append(options["filename"])
         return str(config)

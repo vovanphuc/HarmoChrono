@@ -28,11 +28,12 @@ PAD_LEFT = N_FFT - HOP_SAMPLES  # 1568 samples = 32.67 ms strict causal STFT del
 FLUSH_FRAMES = 4
 
 DEFAULT_REPO_ID = "VoVanPhuc/HarmoChrono"
+V2_REPO_ID = "VoVanPhuc/HarmoChrono-v2"  # Apache 2.0 weights
 
 DEFAULT_MODELS = {
-    name: {"repo_id": DEFAULT_REPO_ID, "subdir": name, "task": task}
+    name: {"repo_id": V2_REPO_ID if name == "lite_16k" else DEFAULT_REPO_ID, "subdir": name, "task": task}
     for task, names in (
-        ("clean", ("base", "pro", "base_16k", "pro_16k", "se_base_48k", "se_pro_48k")),
+        ("clean", ("base", "pro", "base_16k", "pro_16k", "se_base_48k", "se_pro_48k", "lite_16k")),
         ("separate", ("sep_base_48k", "sep_pro_48k")),
         ("lock", ("tse_16k",)),
     )
@@ -165,9 +166,14 @@ class _StreamingModel:
         attenuation_limit_db: float | None = None,
         input_gain_guard: bool = False,
     ) -> None:
-        self.onnx_path = Path(onnx_path)
         self.config = config or {}
+        self._open_session(onnx_path, threads, provider, device, cuda_graph, trt_cache_dir)
+        self._set_level(suppression_level, attenuation_limit_db, input_gain_guard)
+        self._bind_graph()
+        self.reset()
 
+    def _open_session(self, onnx_path, threads, provider, device, cuda_graph, trt_cache_dir) -> None:
+        self.onnx_path = Path(onnx_path)
         target_kind, self.device_id = _parse_device_spec(device, provider)
         # INT8/INT4 quantized MatMulInteger graphs run slower on CUDA due to CPU fallback splits;
         # when user explicitly asked for `device="auto"`, keep INT8/INT4 on fast CPU SIMD.
@@ -230,6 +236,7 @@ class _StreamingModel:
             "TensorrtExecutionProvider",
         )
 
+    def _set_level(self, suppression_level, attenuation_limit_db, input_gain_guard) -> None:
         if not math.isfinite(suppression_level):
             raise ValueError("suppression_level must be finite")
         self.wet = float(max(0.0, min(1.0, suppression_level / 100.0)))
@@ -240,7 +247,11 @@ class _StreamingModel:
             self.wet = min(self.wet, 1.0 - 10.0 ** (-attenuation_limit_db / 20.0))
         self.input_gain_guard = input_gain_guard
 
+    def _bind_graph(self) -> None:
+        """Read the streaming contract of the HarmoChrono graphs: state names, shapes and audio geometry."""
         ins = {inp.name: inp for inp in self.sess.get_inputs()}
+        if "film" in ins:
+            raise ValueError("This is a Lite model. Use LiteIsolator")
         self.out_names = [o.name for o in self.sess.get_outputs()]
         outs = {o.name: o for o in self.sess.get_outputs()}
         kind = "separate" if "m_in_ri" in ins else "lock" if "e_spk" in ins else "clean"
@@ -305,7 +316,6 @@ class _StreamingModel:
         self._gpu_bank = 0
         if self.use_cuda_iobinding:
             self._init_cuda_iobinding(outs)
-        self.reset()
 
     def _init_cuda_iobinding(self, outs):
         """Keep full recurrent tensors in alternating banks at stable GPU addresses."""
@@ -403,8 +413,11 @@ class _StreamingModel:
                 raise ValueError(f"{resolved_variant} is unavailable for {sub_preset}")
             onnx_filename = f"{sub_preset}/{_VARIANT_FILENAMES[resolved_variant]}"
 
+        api = cls
+        if sub_preset.startswith("lite"):
+            from .lite import LiteIsolator as api
         onnx_path = hf_hub_download(filename=onnx_filename, **options)
-        model = cls(
+        model = api(
             onnx_path=onnx_path,
             threads=threads,
             provider=provider,
@@ -417,9 +430,11 @@ class _StreamingModel:
             trt_cache_dir=trt_cache_dir,
         )
 
-        if cls.task == "lock":
+        if hasattr(model, "enroll"):
             encoder = selected.get("speaker_encoder", "speakers/campp_192.onnx")
             model._encoder_path = lambda: hf_hub_download(filename=encoder, **options)
+        if sub_preset.startswith("lite"):
+            model._enroller_path = lambda: hf_hub_download(filename=f"{sub_preset}/model_enroll.onnx", **options)
         return model
 
     @classmethod

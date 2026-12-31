@@ -44,6 +44,8 @@ metrics:
 
 # 🎙️ HarmoChrono v1.2 — Real-Time Voice Clean · Heavy SE · Music Sep · Voice Lock (ONNX / WebGPU / CPU)
 
+> [**HarmoChrono v2**](https://huggingface.co/VoVanPhuc/HarmoChrono-v2) permits **commercial use** under Apache 2.0. The v1.2 weights in this repository remain under [CC BY-NC-SA 4.0](WEIGHTS_LICENSE.md).
+
 **Try it now:** [Chrome extension](https://chromewebstore.google.com/detail/harmochrono-studio/dilhgkbapjljgpadfolobihahlikcnih) for any tab and your own files · [Browser demo](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU) · [Source code](https://github.com/vovanphuc/HarmoChrono)
 
 **HarmoChrono** is a unified family of compact, strictly causal streaming audio models (`11.5M–25.8M` params) built for **local CPU (`0` GPU)**, **browser WebGPU/WASM**, and real-time Voice AI pipelines (**LiveKit**, **Pipecat**, **WebRTC**).
@@ -54,7 +56,7 @@ metrics:
 - 🎯 **Voice Lock** uses `tse_16k` with the same `speakers/campp_192.onnx` encoder. Enroll about 10 seconds of one clear voice to keep or mute that speaker. See Track C for measured results and CUDA settings.
 - ⚡ **Pure-WebGPU Zero-Softplus Exports:** All browser graphs (`model_block64_fp16.onnx`, `model_wgpu_b8_{fp16,fp32}.onnx`) eliminate every WebGPU CPU-fallback op (`0 Softplus`, `0 Conv`), delivering **~11× faster WebGPU execution** with zero-copy GPU-resident state in Chrome.
 
-> **Licensing:** All source code, SDK, ONNX exporters, browser runtimes, and `speakers/campp_192.onnx` (`3D-Speaker`) are **Apache-2.0**. Pre-trained HarmoChrono weights are **CC-BY-NC-SA-4.0**. See [`WEIGHTS_LICENSE.md`](WEIGHTS_LICENSE.md).
+> **Licensing:** All source code, SDK, ONNX exporters, browser runtimes, and `speakers/campp_192.onnx` (`3D-Speaker`) are **Apache-2.0**. Pre-trained HarmoChrono v1.2 weights are **CC-BY-NC-SA-4.0**. See [`WEIGHTS_LICENSE.md`](WEIGHTS_LICENSE.md).
 
 ---
 

@@ -1,8 +1,8 @@
 # HarmoChrono benchmarks
 
-[Project overview](../README.md) · [Browser performance](#browser-performance) · [Music separation](#music-separation) · [Voice Lock](#voice-lock) · [CPU and memory](#cpu-and-memory) · [Audio comparisons](#audio-comparisons) · [Voice isolation](#voice-isolation) · [All 14 tracks](#all-14-tracks)
+[Project overview](../README.md) · [Browser performance](#browser-performance) · [Music separation](#music-separation) · [Voice Lock](#voice-lock) · [Lite](#harmochrono-lite) · [CPU and memory](#cpu-and-memory) · [Audio comparisons](#audio-comparisons) · [Voice isolation](#voice-isolation) · [All 14 tracks](#all-14-tracks)
 
-The browser tests measure processing speed. The quality tables use separate evaluations for voice isolation, music separation and speaker extraction. Higher SDR, PESQ, DNSMOS and NISQA scores are better. Lower word error rate (WER) and real-time factor (RTF) are better.
+The browser tests measure processing speed. Unless a table says otherwise, the results belong to the [earlier weights](https://huggingface.co/VoVanPhuc/HarmoChrono), not to [HarmoChrono v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2). The quality tables use separate evaluations for voice isolation, music separation and speaker extraction. Higher SDR, PESQ, DNSMOS and NISQA scores are better. Lower word error rate (WER) and real-time factor (RTF) are better.
 
 ## Python SDK v1.2.0 streaming
 
@@ -78,6 +78,28 @@ The [v1.2 speaker extraction evaluation](https://huggingface.co/VoVanPhuc/HarmoC
 | Multilingual, 15 FLEURS languages | 4.45 dB | 3.53 dB |
 
 These small development sets show how results vary with speaker similarity. The Vietnamese Keep score fell from 6.83 dB to 3.36 dB on the harder pairs.
+
+## HarmoChrono Lite
+
+`lite_16k` is part of [HarmoChrono v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2). It has 3.2 million parameters in a 3.96 MB INT8 file. On an Intel Core i5-11400F, one thread takes 0.95 ms per 10 ms hop in ONNX Runtime. ONNX Runtime Web 1.22 in WebAssembly takes 3.7 ms, 4.4 ms at p99. The algorithmic delay is 32 ms.
+
+The table uses the DNS Challenge 2020 synthetic test set, 150 clips without and 150 with reverberation. Every system heard the same 16 kHz files. "Lost" is the share of 100 ms speech blocks that come out more than 12 dB too quiet or replaced by something else.
+
+| System | SI-SDR | PESQ | STOI | Lost | SI-SDR, reverb | PESQ, reverb | STOI, reverb | Lost, reverb |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Noisy input | 9.23 dB | 1.58 | 91.5 | 0.0% | 9.19 dB | 1.82 | 86.6 | 0.0% |
+| GTCRN (DNS3 checkpoint) | 14.84 dB | 2.26 | 93.4 | 1.3% | 12.69 dB | 2.19 | 89.5 | 4.1% |
+| DeepFilterNet3 | 15.37 dB | 2.38 | 95.0 | 2.9% | 8.22 dB | 1.92 | 84.8 | 20.2% |
+| `lite_16k` INT8 | 16.13 dB | 2.43 | 96.1 | 0.3% | 10.52 dB | 2.16 | 88.3 | 0.7% |
+
+The reference of the reverberant half includes the room, so models that also remove reverberation score lower there. An early Lite model removed people who sat far from the microphone. The reverberant half showed it, and every later model was trained with distant speakers, so read those columns as development results. The noise of 26 of the 300 files was also in our training collection at an early stage. Without these files the scores of Lite change by at most 0.13 dB.
+
+Know these limits before you use it:
+
+- Without a voice sample Lite removes noise, not people. Speech from others stays, mostly unchanged, while you are silent.
+- With a four-second voice sample it can also mute its owner. In ten 11-minute sessions it dropped 1.5% of the enrolled speaker's speech. Nine speakers lost at most 1.3%, the other one 7.6%. Test it with your own voice.
+- For two people close to the same microphone, use Voice Lock. It separates the voices better.
+- Input quieter than -28 dBFS is raised by up to 24 dB for the network and lowered again at the output.
 
 ## CPU and memory
 

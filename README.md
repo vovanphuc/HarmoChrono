@@ -10,7 +10,8 @@
 [![Live Browser Demo](https://img.shields.io/badge/Live%20Demo-WebGPU%20%2F%20WASM%20Space-10b981?logo=huggingface)](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU)
 [![Hugging Face Weights](https://img.shields.io/badge/Hugging%20Face-HarmoChrono-f59e0b?logo=huggingface)](https://huggingface.co/VoVanPhuc/HarmoChrono)
 [![Code License](https://img.shields.io/badge/Code%20License-Apache%202.0-blue.svg)](LICENSE)
-[![Weights License](https://img.shields.io/badge/Research%20Weights-CC--BY--NC--SA--4.0-orange.svg)](WEIGHTS_LICENSE.md)
+[![v2 Weights License](https://img.shields.io/badge/v2%20Weights-Apache%202.0-blue.svg)](WEIGHTS_LICENSE.md)
+[![Earlier Weights License](https://img.shields.io/badge/Earlier%20Weights-CC--BY--NC--SA--4.0-orange.svg)](WEIGHTS_LICENSE.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](pyproject.toml)
 
 **[Install Chrome Extension](https://chromewebstore.google.com/detail/harmochrono-studio/dilhgkbapjljgpadfolobihahlikcnih)** · **[Try Studio in your browser](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU)** · [Python quick start](#python-quick-start) · [Core ML for Apple devices](integrations/coreml/README.md) · [Benchmarks](docs/BENCHMARKS.md)
@@ -35,16 +36,37 @@ In Chrome, use **Hold to hear original** for an instant comparison or replay the
 
 ## Python quick start
 
-The [Python SDK](https://pypi.org/project/harmochrono/) runs all nine presets locally without PyTorch. Upgrade to 1.2.0 or later for the new speech enhancement presets, Music Splitter and Voice Lock.
+The [Python SDK](https://pypi.org/project/harmochrono/) runs all ten presets locally without PyTorch.
 
 ```bash
-python -m pip install --upgrade "harmochrono>=1.2.0"
+python -m pip install --upgrade "harmochrono>=1.3.0"
 harmochrono clean noisy.wav clean.wav --model se_base_48k
 harmochrono separate song.wav --output-dir stems/
 harmochrono lock meeting.wav speaker.wav --reference voice.wav --mode keep
 ```
 
 Use `harmochrono models` to list presets and `harmochrono bench --model sep_base_48k --device cpu` to measure your device.
+
+### Weights for commercial use
+
+[HarmoChrono v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2) holds weights for all ten presets under Apache 2.0. Add `--repo` to load them:
+
+```bash
+harmochrono separate song.wav --output-dir stems/ --repo VoVanPhuc/HarmoChrono-v2 --model sep_base_48k
+```
+
+In Python, pass the repository and the preset: `MusicSeparator.from_pretrained("VoVanPhuc/HarmoChrono-v2", preset="sep_base_48k")`. Without a repository the SDK loads the [earlier weights](https://huggingface.co/VoVanPhuc/HarmoChrono), which are for non-commercial use, for every preset except `lite_16k`. Read the [limits](https://huggingface.co/VoVanPhuc/HarmoChrono-v2#limits) before you use the v2 weights in a product.
+
+### HarmoChrono Lite
+
+`lite_16k` is a 4 MB model for microphones and computers without a GPU. It needs about 1 ms of one CPU thread per 10 ms of audio, or 4 ms in WebAssembly, and adds 32 ms of delay.
+
+```bash
+harmochrono clean mic.wav clean.wav --model lite_16k                          # remove noise
+harmochrono clean mic.wav me.wav --model lite_16k --reference my_voice.wav    # keep only your voice
+```
+
+Without a voice sample it removes noise and keeps the people who are talking. With one it also removes the other voices. [Results and limits](docs/BENCHMARKS.md#harmochrono-lite)
 
 For LiveKit Agents, install the [LiveKit plugin](https://pypi.org/project/livekit-plugins-harmochrono/) with `python -m pip install --upgrade "livekit-plugins-harmochrono>=1.2.0"`. It includes the SDK and supports speech enhancement and Voice Lock.
 
@@ -74,10 +96,8 @@ An RTF below 1 means processing keeps up with playback on average. Browser buffe
 ## Licensing & Attribution
 
 - [Apache 2.0](LICENSE) covers the source code, runtime and integrations.
-- [CC BY-NC-SA 4.0](WEIGHTS_LICENSE.md) covers the pretrained HarmoChrono weights. See the [model card](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915) for the speaker encoder and individual artifacts.
-
-> [!NOTE]
-> 🚀 **Commercial Use Roadmap** — For the next release, we aim to retrain HarmoChrono from scratch using only commercially permissible datasets, with the goal of making the new model weights available for both personal and commercial use.
+- [Apache 2.0](LICENSE) also covers the weights at [HarmoChrono-v2](https://huggingface.co/VoVanPhuc/HarmoChrono-v2), for personal and commercial use.
+- [CC BY-NC-SA 4.0](WEIGHTS_LICENSE.md) covers the weights at [HarmoChrono](https://huggingface.co/VoVanPhuc/HarmoChrono), which Studio and the browser demo use. See its [model card](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915) for the speaker encoder and individual artifacts.
 
 <details>
 <summary>Acknowledgements and citation</summary>
