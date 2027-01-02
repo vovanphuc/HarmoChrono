@@ -26,7 +26,7 @@ npm ci
 npm run sync-ort
 ```
 
-If you already have the packaged ZIP, extract it and use the extracted folder in step 3. The original Studio v1.1.0 package uses [the earlier HarmoChrono v1.2 weights](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/7e4eb9ac9a3d1306b8dbe00a8eda789929dd2e9b). The source checkout now pins the [updated Voice Lock weights](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915/tse_16k). Reload the unpacked extension to use the new download checksums.
+If you already have the packaged ZIP, extract it and use the extracted folder in step 3. Studio v1.2.2 on the Chrome Web Store and this source checkout use the same [updated Voice Lock weights](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915/tse_16k). After updating an unpacked installation, reload the extension in `chrome://extensions` to pick up the new model checksums.
 
 1. Open `chrome://extensions` in Google Chrome.
 2. Enable **Developer mode** (top right).

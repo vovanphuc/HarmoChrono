@@ -24,11 +24,13 @@
 
 ## HarmoChrono Studio
 
-Install **[HarmoChrono Studio on the Chrome Web Store](https://chromewebstore.google.com/detail/harmochrono-studio/dilhgkbapjljgpadfolobihahlikcnih)** ([extension docs & build from source](chrome_extension/README.md)) to process any playing tab, or open the [browser demo](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU) to hear **20 examples** and process your own files. Audio stays on your device. The browser demo and unpacked extension from this checkout download [v1.2 model weights](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915) on demand and run them locally with WebGPU or WebAssembly. The Chrome Web Store still serves Studio 1.1.0, which uses the earlier Voice Lock weights and processes the first 60 seconds of a file.
+Install **[HarmoChrono Studio v1.2.2 from the Chrome Web Store](https://chromewebstore.google.com/detail/harmochrono-studio/dilhgkbapjljgpadfolobihahlikcnih)** to control what you hear in a Chrome tab in real time. Play a video, open Studio, select **Capture current tab**, then choose **Clean**, **Split** or **Lock**. Enable WebGPU for real-time playback. Audio stays on your device.
+
+Try **20 examples** or process your own files in the [browser demo](https://huggingface.co/spaces/VoVanPhuc/HarmoChrono-WebGPU). Both the demo and the [Chrome extension](chrome_extension/README.md) download [v1.2 model weights](https://huggingface.co/VoVanPhuc/HarmoChrono/tree/56cf885996d29225df2b32ec8c1c0933cf729915) on demand, including the updated Voice Lock model.
 
 | Tool | What you can do | Audio |
 |---|---|---|
-| **Voice Clean** | Reduce background noise on calls or isolate speech for transcription. | 48 or 16 kHz mono |
+| **Voice Clean** | Reduce traffic, chatter and other background noise while you listen. | 48 or 16 kHz mono |
 | **Music Splitter** | Solo the vocals, play the backing track, or adjust both levels for karaoke. | 48 kHz stereo |
 | **Voice Lock** | Give Studio a short voice sample to keep or mute that speaker during overlapping speech. | 16 kHz mono |
 
